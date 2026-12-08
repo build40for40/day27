@@ -126,36 +126,38 @@ export function ReviewPane({
             </span>
           </div>
           <div className="review-meta">
-            <span>{refLabel}</span>
-            <span className="dot-sep" aria-hidden="true">
-              ·
-            </span>
-            <span>Task #{item.taskId}</span>
-            {item.refereeName && (
-              <>
-                <span className="dot-sep" aria-hidden="true">
-                  ·
-                </span>
-                <span>Referee: {item.refereeName}</span>
-              </>
-            )}
-            <span className="dot-sep" aria-hidden="true">
-              ·
-            </span>
-            <span>Updated {formatTimestamp(item.taskUpdatedAt)}</span>
-            <span className="dot-sep" aria-hidden="true">
-              ·
-            </span>
-            <span
-              title={
-                item.lastSyncedAt ? formatTimestamp(item.lastSyncedAt) : undefined
-              }
-            >
-              Last synced: {formatLastSynced(item.lastSyncedAt)}
-            </span>
+            <div className="review-meta-details">
+              <span>{refLabel}</span>
+              <span className="dot-sep" aria-hidden="true">
+                ·
+              </span>
+              <span>Task #{item.taskId}</span>
+              {item.refereeName && (
+                <>
+                  <span className="dot-sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <span>Referee: {item.refereeName}</span>
+                </>
+              )}
+              <span className="dot-sep" aria-hidden="true">
+                ·
+              </span>
+              <span>Updated {formatTimestamp(item.taskUpdatedAt)}</span>
+              <span className="dot-sep" aria-hidden="true">
+                ·
+              </span>
+              <span
+                title={
+                  item.lastSyncedAt ? formatTimestamp(item.lastSyncedAt) : undefined
+                }
+              >
+                Last synced: {formatLastSynced(item.lastSyncedAt)}
+              </span>
+            </div>
             <button
               type="button"
-              className="btn btn-secondary btn-xs"
+              className="btn btn-secondary btn-xs review-fetch-btn"
               onClick={onRefreshApplication}
               disabled={isRefreshing || isSubmitting}
               title="Fetch latest tasks and notes for this application from SurveyMonkey Apply"
