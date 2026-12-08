@@ -11,6 +11,7 @@ import type {
   ScanStopResponse,
   SelectProgramResponse,
   SkipResponse,
+  ReopenResponse,
 } from './types';
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -94,6 +95,13 @@ export function approveReference(
       method: 'POST',
       body: JSON.stringify(body),
     },
+  );
+}
+
+export function reopenReference(id: string): Promise<ReopenResponse> {
+  return requestJson<ReopenResponse>(
+    `/api/references/${encodeURIComponent(id)}/reopen`,
+    { method: 'POST', body: '{}' },
   );
 }
 

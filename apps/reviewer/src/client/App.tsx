@@ -8,6 +8,7 @@ import {
   refreshApplication,
   selectProgram,
   skipReference,
+  reopenReference,
   startScan,
   stopScan,
 } from './api';
@@ -16,8 +17,9 @@ import { ReferenceRail } from './components/ReferenceRail';
 import { ReviewPane } from './components/ReviewPane';
 import { ToastContainer } from './components/Toast';
 import { TopBar } from './components/TopBar';
-import { createManualSpanId, sortSpans, toWorkingSpans } from './spans';
+import { applyBlackouts, createManualSpanId, sortSpans, toWorkingSpans } from './spans';
 import type {
+  ApproveSpanInput,
   FilterTab,
   HealthResponse,
   ProgramOption,
@@ -52,6 +54,28 @@ function isEditableElement(target: EventTarget | null): boolean {
   );
 }
 
+function toApproveSpan(s: WorkingSpan): ApproveSpanInput {
+  return {
+    start: s.start,
+    end: s.end,
+    text: s.text,
+    kind: s.kind,
+    reason: s.reason,
+    ...(s.replacement !== undefined ? { replacement: s.replacement } : {}),
+  };
+}
+
+function describeChanges(spans: WorkingSpan[]): string {
+  const rewritten = spans.filter((s) => s.replacement !== undefined).length;
+  const blackedOut = spans.length - rewritten;
+  return [
+    blackedOut > 0 ? `${blackedOut} blacked out` : '',
+    rewritten > 0 ? `${rewritten} rewritten` : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
 export function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
@@ -71,8 +95,13 @@ export function App() {
     Record<string, WorkingSpan[]>
   >({});
   const [selectedSpanId, setSelectedSpanId] = useState<string | null>(null);
-  const [editingSpanId, setEditingSpanId] = useState<string | null>(null);
-  const [previewBlackout, setPreviewBlackout] = useState(false);
+  // The admin's own version of a whole reference, written in the editor
+  const [editedTextByItem, setEditedTextByItem] = useState<Record<string, string>>({});
+  const [isEditingText, setIsEditingText] = useState(false);
+  const [sendAllProgress, setSendAllProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
   const [pendingSelection, setPendingSelection] =
     useState<TextSelectionRange | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -112,7 +141,7 @@ export function App() {
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to load references';
-      pushToast('error', 'Could not load references', msg);
+      pushToast('error', "I couldn't load the references", msg);
     } finally {
       setIsLoadingRefs(false);
     }
@@ -162,7 +191,6 @@ export function App() {
         );
         setSelectedItemId(null);
         setSelectedSpanId(null);
-        setEditingSpanId(null);
         setPendingSelection(null);
         setWorkingSpansByItem({});
         const [nextStatus] = await Promise.all([
@@ -177,7 +205,7 @@ export function App() {
           'Switched program',
           nextStatus.canResume
             ? `${res.programName} — paused scan restored. Click "Resume Scan" to continue.`
-            : `${res.programName} — click "Scan References" to scan.`,
+            : `${res.programName}. Press Read references when you're ready.`,
         );
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Could not switch program';
@@ -240,9 +268,9 @@ export function App() {
             await loadReferences();
             pushToast(
               'success',
-              'Scan complete',
+              'Done reading',
               nextStatus.detail ||
-                `Scanned ${nextStatus.scanned} references: ${nextStatus.flagged} flagged, ${nextStatus.skipped} skipped.`,
+                `I read ${nextStatus.scanned} references. ${nextStatus.flagged} need your eye, ${nextStatus.skipped} were already done.`,
             );
           } else if (
             (nextStatus.state === 'paused' || nextStatus.state === 'stopped') &&
@@ -251,20 +279,20 @@ export function App() {
             await loadReferences();
             pushToast(
               'info',
-              'Scan paused',
+              'Paused reading',
               nextStatus.detail ||
-                `${nextStatus.flagged} flagged reference(s) available to review. Click Resume to continue.`,
+                `${nextStatus.flagged} ${nextStatus.flagged === 1 ? 'reference needs' : 'references need'} your eye so far. Press Resume when you're ready.`,
             );
           } else if (nextStatus.state === 'error' && prevState === 'running') {
             await loadReferences();
-            pushToast('error', 'Scan error', nextStatus.error || nextStatus.detail);
+            pushToast('error', "I couldn't finish reading", nextStatus.error || nextStatus.detail);
           } else if (nextStatus.flagged > prevFlaggedRef.current) {
             prevFlaggedRef.current = nextStatus.flagged;
             await loadReferences();
           }
         } catch (err) {
           const msg = err instanceof Error ? err.message : 'Polling failed';
-          pushToast('error', 'Lost connection during scan', msg);
+          pushToast('error', 'I lost touch with the app mid-read', msg);
         }
       })();
     }, 750);
@@ -305,9 +333,8 @@ export function App() {
 
   // Reset per-item transient UI state when switching items
   useEffect(() => {
-    setEditingSpanId(null);
+    setIsEditingText(false);
     setPendingSelection(null);
-    setPreviewBlackout(false);
     if (selectedItem) {
       const spans = workingSpansByItem[selectedItem.id] ?? toWorkingSpans(selectedItem);
       setSelectedSpanId(spans[0]?.id ?? null);
@@ -347,22 +374,22 @@ export function App() {
           await loadReferences();
           pushToast(
             'success',
-            'Scan complete',
+            'Done reading',
             nextStatus.detail ||
-              `Scanned ${nextStatus.scanned} references: ${nextStatus.flagged} flagged, ${nextStatus.skipped} skipped.`,
+              `I read ${nextStatus.scanned} references. ${nextStatus.flagged} need your eye, ${nextStatus.skipped} were already done.`,
           );
         } else if (nextStatus.state === 'error') {
-          pushToast('error', 'Scan error', nextStatus.error || nextStatus.detail);
+          pushToast('error', "I couldn't finish reading", nextStatus.error || nextStatus.detail);
         } else {
           pushToast(
             'info',
-            resume ? 'Resuming scan' : 'Scan started',
+            resume ? 'Picking up where I left off' : 'Reading now',
             nextStatus.detail || 'Reading applications and references...',
           );
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Unable to start scan';
-        pushToast('error', 'Could not start scan', msg);
+        pushToast('error', "I couldn't start reading", msg);
       } finally {
         setIsStartingScan(false);
       }
@@ -376,10 +403,10 @@ export function App() {
       await stopScan();
       const nextStatus = await fetchScanStatus();
       setScanStatus(nextStatus);
-      pushToast('info', 'Pausing scan', 'Finishing in-flight check — you can resume anytime.');
+      pushToast('info', 'Pausing', "I'll finish the reference I'm on. Resume whenever you like.");
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to pause scan';
-      pushToast('error', 'Could not pause scan', msg);
+      pushToast('error', "I couldn't pause", msg);
     } finally {
       setIsStoppingScan(false);
     }
@@ -388,11 +415,62 @@ export function App() {
   const handleSetDecision = useCallback(
     (spanId: string, decision: SpanDecision) => {
       updateCurrentSpans((spans) =>
-        spans.map((s) => (s.id === spanId ? { ...s, decision } : s)),
+        spans.map((s) => {
+          if (s.id !== spanId) return s;
+          return { ...s, decision };
+        }),
       );
     },
     [updateCurrentSpans],
   );
+
+  // Click a mark to flip it: black out, or bring back what's blacked out.
+  // A mark the admin added themselves just goes when brought back.
+  const handleToggleSpan = useCallback(
+    (spanId: string) => {
+      setSelectedSpanId(spanId);
+      updateCurrentSpans((spans) =>
+        spans.flatMap((s) => {
+          if (s.id !== spanId) return [s];
+          if (s.decision !== 'accepted') return [{ ...s, decision: 'accepted' as const }];
+          return s.source === 'manual' ? [] : [{ ...s, decision: 'rejected' as const }];
+        }),
+      );
+    },
+    [updateCurrentSpans],
+  );
+
+  const handleStartEditText = useCallback(() => {
+    if (!selectedItem || selectedItem.status !== 'pending') return;
+    const itemId = selectedItem.id;
+    // Start from Clara's blacked-out version, or carry on with the admin's own
+    setEditedTextByItem((prev) =>
+      prev[itemId] !== undefined
+        ? prev
+        : { ...prev, [itemId]: applyBlackouts(selectedItem.originalText, currentSpans) },
+    );
+    setPendingSelection(null);
+    setIsEditingText(true);
+  }, [selectedItem, currentSpans]);
+
+  const handleChangeEditText = useCallback(
+    (text: string) => {
+      if (!selectedItem) return;
+      const itemId = selectedItem.id;
+      setEditedTextByItem((prev) => ({ ...prev, [itemId]: text }));
+    },
+    [selectedItem],
+  );
+
+  const handleDiscardEditText = useCallback(() => {
+    if (!selectedItem) return;
+    const itemId = selectedItem.id;
+    setEditedTextByItem((prev) => {
+      const { [itemId]: _discarded, ...rest } = prev;
+      return rest;
+    });
+    setIsEditingText(false);
+  }, [selectedItem]);
 
   const handleAcceptAllNameMatches = useCallback(() => {
     const pendingNameCount = currentSpans.filter(
@@ -415,36 +493,13 @@ export function App() {
     );
     pushToast(
       'info',
-      `Accepted ${pendingNameCount} name ${pendingNameCount === 1 ? 'match' : 'matches'}`,
+      `Blacked out ${pendingNameCount} ${pendingNameCount === 1 ? 'name' : 'names'}`,
     );
   }, [currentSpans, updateCurrentSpans, pushToast]);
-
-  const handleSaveEdit = useCallback(
-    (
-      spanId: string,
-      updates: { start: number; end: number; text: string; kind: SpanKind; reason: string },
-    ) => {
-      updateCurrentSpans((spans) =>
-        spans.map((s) =>
-          s.id === spanId
-            ? {
-                ...s,
-                ...updates,
-                decision: 'accepted',
-              }
-            : s,
-        ),
-      );
-      setEditingSpanId(null);
-      setSelectedSpanId(spanId);
-    },
-    [updateCurrentSpans],
-  );
 
   const handleDeleteSpan = useCallback(
     (spanId: string) => {
       updateCurrentSpans((spans) => spans.filter((s) => s.id !== spanId));
-      setEditingSpanId((prev) => (prev === spanId ? null : prev));
       setSelectedSpanId((prev) => (prev === spanId ? null : prev));
     },
     [updateCurrentSpans],
@@ -498,11 +553,12 @@ export function App() {
       return;
     }
     const accepted = currentSpans.filter((s) => s.decision === 'accepted');
-    if (accepted.length === 0) {
+    const editedText = editedTextByItem[selectedItem.id];
+    if (accepted.length === 0 && editedText === undefined) {
       pushToast(
         'info',
-        'No spans accepted',
-        'Accept at least one blackout span, or click "Mark Clear (no changes)".',
+        'Nothing to send yet',
+        'Black out at least one thing, edit the text, or press All clear.',
       );
       return;
     }
@@ -510,13 +566,8 @@ export function App() {
     setIsSubmitting(true);
     try {
       const res = await approveReference(selectedItem.id, {
-        spans: accepted.map((s) => ({
-          start: s.start,
-          end: s.end,
-          text: s.text,
-          kind: s.kind,
-          reason: s.reason,
-        })),
+        spans: accepted.map(toApproveSpan),
+        ...(editedText !== undefined ? { editedText } : {}),
       });
 
       const updatedItems = items.map((item) =>
@@ -528,30 +579,142 @@ export function App() {
           : item,
       );
       setItems(updatedItems);
-      setEditingSpanId(null);
-      setPreviewBlackout(false);
+      setIsEditingText(false);
 
       pushToast(
         'success',
-        `Approved & written back (${selectedItem.applicantName})`,
+        `Sent to Apply (${selectedItem.applicantName})`,
         res.noteId !== undefined
-          ? `${accepted.length} blackout(s) saved. Private audit note #${res.noteId} recorded.`
-          : `${accepted.length} blackout(s) saved to SurveyMonkey Apply.`,
+          ? `${editedText !== undefined ? 'Your version went' : describeChanges(accepted)}. The original is in private note #${res.noteId}.`
+          : `${editedText !== undefined ? 'Your version went' : describeChanges(accepted)} and saved in Apply.`,
       );
       advanceToNextPending(selectedItem.id, updatedItems);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Write-back failed';
-      pushToast('error', 'Approve & write-back failed', msg);
+      pushToast('error', "I couldn't send it to Apply", msg);
     } finally {
       setIsSubmitting(false);
     }
   }, [
     selectedItem,
     currentSpans,
+    editedTextByItem,
     items,
     pushToast,
     advanceToNextPending,
   ]);
+
+  // References with marks nobody has decided on yet
+  const blackOutAllCandidates = useMemo(
+    () =>
+      items.filter(
+        (item) =>
+          item.status === 'pending' &&
+          editedTextByItem[item.id] === undefined &&
+          (workingSpansByItem[item.id] ?? toWorkingSpans(item)).some(
+            (s) => s.decision === 'pending',
+          ),
+      ),
+    [items, workingSpansByItem, editedTextByItem],
+  );
+
+  // Black out every undecided mark everywhere. Nothing is sent.
+  const handleBlackOutAll = useCallback(() => {
+    let markCount = 0;
+    const next: Record<string, WorkingSpan[]> = {};
+    for (const item of blackOutAllCandidates) {
+      next[item.id] = (workingSpansByItem[item.id] ?? toWorkingSpans(item)).map((s) => {
+        if (s.decision !== 'pending') return s;
+        markCount += 1;
+        return { ...s, decision: 'accepted' as const };
+      });
+    }
+    if (markCount === 0) return;
+    setWorkingSpansByItem((prev) => ({ ...prev, ...next }));
+    const refs = blackOutAllCandidates.length;
+    pushToast(
+      'info',
+      `Blacked out ${markCount} ${markCount === 1 ? 'mark' : 'marks'} in ${refs} ${refs === 1 ? 'reference' : 'references'}`,
+      "Nothing's gone to Apply yet. Have a look, then send.",
+    );
+  }, [blackOutAllCandidates, workingSpansByItem, pushToast]);
+
+  // Ready to send: the admin wrote their own version, or every mark is decided
+  // and at least one is blacked out
+  const sendAllCandidates = useMemo(
+    () =>
+      items.filter((item) => {
+        if (item.status !== 'pending') return false;
+        if (editedTextByItem[item.id] !== undefined) return true;
+        const spans = workingSpansByItem[item.id] ?? toWorkingSpans(item);
+        return (
+          spans.some((s) => s.decision === 'accepted') &&
+          !spans.some((s) => s.decision === 'pending')
+        );
+      }),
+    [items, workingSpansByItem, editedTextByItem],
+  );
+
+  const handleSendAll = useCallback(async () => {
+    const queue = sendAllCandidates;
+    if (queue.length === 0 || sendAllProgress) {
+      return;
+    }
+
+    setSendAllProgress({ done: 0, total: queue.length });
+    setIsEditingText(false);
+
+    const sentIds = new Set<string>();
+    const failures: string[] = [];
+    let changeCount = 0;
+
+    // One at a time, so Apply isn't hit with 150 writes at once
+    for (const [index, item] of queue.entries()) {
+      const spans = (workingSpansByItem[item.id] ?? toWorkingSpans(item)).filter(
+        (s) => s.decision === 'accepted',
+      );
+      try {
+        const editedText = editedTextByItem[item.id];
+        await approveReference(item.id, {
+          spans: spans.map(toApproveSpan),
+          ...(editedText !== undefined ? { editedText } : {}),
+        });
+        sentIds.add(item.id);
+        changeCount += spans.length;
+        setItems((prev) =>
+          prev.map((i) => (i.id === item.id ? { ...i, status: 'approved' } : i)),
+        );
+        setWorkingSpansByItem((prev) => ({
+          ...prev,
+          [item.id]: sortSpans([
+            ...spans,
+            ...(prev[item.id] ?? []).filter((s) => s.decision !== 'accepted'),
+          ]),
+        }));
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Write-back failed';
+        failures.push(`${item.applicantName}: ${msg}`);
+      }
+      setSendAllProgress({ done: index + 1, total: queue.length });
+    }
+
+    setSendAllProgress(null);
+
+    if (sentIds.size > 0) {
+      pushToast(
+        'success',
+        `Sent ${sentIds.size} ${sentIds.size === 1 ? 'reference' : 'references'} to Apply`,
+        `${changeCount} changes in all. Every original is in its own private note.`,
+      );
+    }
+    if (failures.length > 0) {
+      pushToast(
+        'error',
+        `I couldn't send ${failures.length} of them`,
+        `${failures.slice(0, 3).join(' · ')}${failures.length > 3 ? ' · and more' : ''}. They're still in To look at.`,
+      );
+    }
+  }, [sendAllCandidates, sendAllProgress, workingSpansByItem, editedTextByItem, pushToast]);
 
   const handleSkip = useCallback(async () => {
     if (!selectedItem || selectedItem.status !== 'pending') {
@@ -570,20 +733,19 @@ export function App() {
           : item,
       );
       setItems(updatedItems);
-      setEditingSpanId(null);
-      setPreviewBlackout(false);
+      setIsEditingText(false);
 
       pushToast(
         'success',
-        `Marked clear (${selectedItem.applicantName})`,
+        `All clear (${selectedItem.applicantName})`,
         res.noteId !== undefined
-          ? `Zero changes written. Private audit note #${res.noteId} recorded.`
-          : 'Zero changes written; future scans will skip this reference.',
+          ? `Nothing changed. Private note #${res.noteId} saved.`
+          : "Nothing changed, and I'll skip it next time.",
       );
       advanceToNextPending(selectedItem.id, updatedItems);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not mark clear';
-      pushToast('error', 'Mark clear failed', msg);
+      pushToast('error', "I couldn't mark it all clear", msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -642,6 +804,36 @@ export function App() {
     }
   }, [selectedItem, isRefreshingApp, pushToast]);
 
+  // Undo an All clear or a send, so the admin can look again
+  const handleReopen = useCallback(async () => {
+    if (!selectedItem || selectedItem.status === 'pending') {
+      return;
+    }
+    const wasSent = selectedItem.status === 'approved';
+    setIsSubmitting(true);
+    try {
+      const res = await reopenReference(selectedItem.id);
+      setItems((prev) =>
+        prev.map((item) =>
+          item.id === selectedItem.id ? { ...item, status: 'pending' as const } : item,
+        ),
+      );
+      setFilter('pending');
+      pushToast(
+        'info',
+        `Reopened (${selectedItem.applicantName})`,
+        `${wasSent ? 'Apply keeps the version you sent until you send a new one.' : 'Black out what you need, then send.'}${
+          res.noteId !== undefined ? ` Private note #${res.noteId} saved.` : ''
+        }`,
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not reopen';
+      pushToast('error', "I couldn't reopen it", msg);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [selectedItem, pushToast]);
+
   // Global keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -650,8 +842,9 @@ export function App() {
       }
 
       if (e.key === 'Escape') {
-        if (editingSpanId) {
-          setEditingSpanId(null);
+        if (isEditingText) {
+          // Escape closes the editor; the admin's version is kept
+          setIsEditingText(false);
         } else if (pendingSelection) {
           window.getSelection()?.removeAllRanges();
           setPendingSelection(null);
@@ -663,8 +856,8 @@ export function App() {
         return;
       }
 
-      // Reference list navigation: [ / ] or ArrowUp / ArrowDown
-      if (e.key === '[' || e.key === 'ArrowUp') {
+      // Reference list navigation: ArrowUp / ArrowDown
+      if (e.key === 'ArrowUp') {
         if (filteredItems.length === 0) return;
         e.preventDefault();
         const idx = filteredItems.findIndex((item) => item.id === selectedItemId);
@@ -673,7 +866,7 @@ export function App() {
         return;
       }
 
-      if (e.key === ']' || e.key === 'ArrowDown') {
+      if (e.key === 'ArrowDown') {
         if (filteredItems.length === 0) return;
         e.preventDefault();
         const idx = filteredItems.findIndex((item) => item.id === selectedItemId);
@@ -686,19 +879,12 @@ export function App() {
         return;
       }
 
-      // Preview toggle
-      if (e.key === 'p') {
-        e.preventDefault();
-        setPreviewBlackout((prev) => !prev);
-        return;
-      }
-
-      // Span navigation: j (next) / k (prev)
-      if (e.key === 'j' || e.key === 'k') {
+      // Mark navigation: ArrowRight (next) / ArrowLeft (previous)
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         if (currentSpans.length === 0) return;
         e.preventDefault();
         const idx = currentSpans.findIndex((s) => s.id === selectedSpanId);
-        if (e.key === 'j') {
+        if (e.key === 'ArrowRight') {
           const nextIdx = idx === -1 || idx >= currentSpans.length - 1 ? 0 : idx + 1;
           setSelectedSpanId(currentSpans[nextIdx].id);
         } else {
@@ -712,10 +898,15 @@ export function App() {
         return;
       }
 
-      // Accept selected span
-      if (e.key === 'a' && selectedSpanId) {
-        e.preventDefault();
-        handleSetDecision(selectedSpanId, 'accepted');
+      // Black out the highlighted text, or the current mark whatever was decided before
+      if (e.key === 'a') {
+        if (pendingSelection) {
+          e.preventDefault();
+          handleAddSelectionSpan(pendingSelection, 'name');
+        } else if (selectedSpanId) {
+          e.preventDefault();
+          handleSetDecision(selectedSpanId, 'accepted');
+        }
         return;
       }
 
@@ -726,30 +917,11 @@ export function App() {
         return;
       }
 
-      // Edit selected span, or turn active text selection into a custom span
-      if (e.key === 'e') {
+      // Edit the whole reference by hand
+      if (e.key === 'w') {
         e.preventDefault();
-        if (pendingSelection) {
-          const id = createManualSpanId();
-          const newSpan: WorkingSpan = {
-            id,
-            start: pendingSelection.start,
-            end: pendingSelection.end,
-            text: pendingSelection.text,
-            kind: 'name',
-            source: 'manual',
-            reason: 'Added manually',
-            decision: 'accepted',
-          };
-          updateCurrentSpans((spans) => [...spans, newSpan]);
-          setSelectedSpanId(id);
-          setEditingSpanId(id);
-          setPendingSelection(null);
-          window.getSelection()?.removeAllRanges();
-        } else if (selectedSpanId) {
-          setPreviewBlackout(false);
-          setEditingSpanId(selectedSpanId);
-        }
+        handleStartEditText();
+        return;
       }
     };
 
@@ -761,10 +933,11 @@ export function App() {
     selectedItem,
     currentSpans,
     selectedSpanId,
-    editingSpanId,
+    isEditingText,
     pendingSelection,
     handleSetDecision,
-    updateCurrentSpans,
+    handleStartEditText,
+    handleAddSelectionSpan,
   ]);
 
   return (
@@ -793,6 +966,11 @@ export function App() {
           filter={filter}
           workingSpansByItem={workingSpansByItem}
           isLoading={isLoadingRefs}
+          blackOutAllCount={blackOutAllCandidates.length}
+          onBlackOutAll={handleBlackOutAll}
+          sendAllCount={sendAllCandidates.length}
+          sendAllProgress={sendAllProgress}
+          onSendAll={() => void handleSendAll()}
           onSelectFilter={setFilter}
           onSelectItem={setSelectedItemId}
         />
@@ -801,27 +979,26 @@ export function App() {
           item={selectedItem}
           spans={currentSpans}
           selectedSpanId={selectedSpanId}
-          editingSpanId={editingSpanId}
-          previewBlackout={previewBlackout}
-          isSubmitting={isSubmitting}
+          editedText={selectedItem ? editedTextByItem[selectedItem.id] : undefined}
+          isEditingText={isEditingText}
+          isSubmitting={isSubmitting || sendAllProgress !== null}
           isRefreshing={isRefreshingApp}
           pendingSelection={pendingSelection}
           onSelectSpan={setSelectedSpanId}
+          onToggleSpan={handleToggleSpan}
           onSetDecision={handleSetDecision}
           onAcceptAllNameMatches={handleAcceptAllNameMatches}
-          onTogglePreview={() => setPreviewBlackout((prev) => !prev)}
-          onStartEdit={(id) => {
-            setPreviewBlackout(false);
-            setEditingSpanId(id);
-          }}
-          onCancelEdit={() => setEditingSpanId(null)}
-          onSaveEdit={handleSaveEdit}
           onDeleteSpan={handleDeleteSpan}
           onSelectionChange={setPendingSelection}
           onAddSelectionSpan={handleAddSelectionSpan}
+          onStartEditText={handleStartEditText}
+          onChangeEditText={handleChangeEditText}
+          onDoneEditText={() => setIsEditingText(false)}
+          onDiscardEditText={handleDiscardEditText}
           onApprove={() => void handleApprove()}
           onSkip={() => void handleSkip()}
           onRefreshApplication={() => void handleRefreshApplication()}
+          onReopen={() => void handleReopen()}
         />
       </div>
 

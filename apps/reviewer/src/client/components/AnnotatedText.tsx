@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { buildPreviewSegments, buildSegments } from '../spans';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { buildSegments } from '../spans';
 import type { SpanKind, WorkingSpan } from '../types';
 
 export interface TextSelectionRange {
@@ -12,10 +12,11 @@ interface AnnotatedTextProps {
   originalText: string;
   spans: WorkingSpan[];
   selectedSpanId: string | null;
-  previewBlackout: boolean;
   readOnly: boolean;
   pendingSelection: TextSelectionRange | null;
   onSelectSpan: (spanId: string) => void;
+  /** Click on a mark: black it out, or bring it back if it's already blacked out. */
+  onToggleSpan: (spanId: string) => void;
   onSelectionChange: (selection: TextSelectionRange | null) => void;
   onAddSelectionSpan: (selection: TextSelectionRange, kind: SpanKind) => void;
 }
@@ -58,6 +59,9 @@ function getSpanClassNames(span: WorkingSpan, isSelected: boolean): string {
   }
 
   classes.push(`text-span-${span.decision}`);
+  if (span.decision === 'accepted' && span.replacement !== undefined) {
+    classes.push('text-span-rewritten');
+  }
 
   if (isSelected) {
     classes.push('text-span-selected');
@@ -70,14 +74,21 @@ export function AnnotatedText({
   originalText,
   spans,
   selectedSpanId,
-  previewBlackout,
   readOnly,
   pendingSelection,
   onSelectSpan,
+  onToggleSpan,
   onSelectionChange,
   onAddSelectionSpan,
 }: AnnotatedTextProps) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const textContainerRef = useRef<HTMLDivElement | null>(null);
+  // Where the Black out pill sits, just under the highlight
+  const [pillPos, setPillPos] = useState<{ top: number; left: number } | null>(null);
+
+  useEffect(() => {
+    if (!pendingSelection) setPillPos(null);
+  }, [pendingSelection]);
   const selectedMarkRef = useRef<HTMLElement | null>(null);
 
   const segments = useMemo(
@@ -85,22 +96,17 @@ export function AnnotatedText({
     [originalText, spans],
   );
 
-  const previewSegments = useMemo(
-    () => buildPreviewSegments(originalText, spans),
-    [originalText, spans],
-  );
-
   useEffect(() => {
-    if (!previewBlackout && selectedMarkRef.current) {
+    if (selectedMarkRef.current) {
       selectedMarkRef.current.scrollIntoView({
         block: 'nearest',
         behavior: 'smooth',
       });
     }
-  }, [selectedSpanId, previewBlackout]);
+  }, [selectedSpanId]);
 
   const handleMouseUp = () => {
-    if (previewBlackout || readOnly || !textContainerRef.current) {
+    if (readOnly || !textContainerRef.current) {
       return;
     }
 
@@ -147,6 +153,18 @@ export function AnnotatedText({
       return;
     }
 
+    const rect = range.getBoundingClientRect();
+    const cardRect = cardRef.current?.getBoundingClientRect();
+    if (cardRect) {
+      setPillPos({
+        top: rect.bottom - cardRect.top + 6,
+        left: Math.min(
+          Math.max(rect.left - cardRect.left + rect.width / 2, 70),
+          cardRect.width - 70,
+        ),
+      });
+    }
+
     onSelectionChange({
       start,
       end,
@@ -154,95 +172,48 @@ export function AnnotatedText({
     });
   };
 
-  if (previewBlackout) {
-    const acceptedCount = spans.filter((s) => s.decision === 'accepted').length;
-    return (
-      <div className="text-card text-card-preview">
-        <div className="preview-banner">
-          <span>
-            <strong>Blackout preview:</strong>{' '}
-            {acceptedCount === 0
-              ? 'No spans accepted yet — text is unchanged.'
-              : `${acceptedCount} accepted ${acceptedCount === 1 ? 'span' : 'spans'} replaced with █████. Everything else is verbatim.`}
-          </span>
-        </div>
-        <div className="reference-body reference-body-preview" aria-label="Blacked-out preview">
-          {previewSegments.map((seg, idx) =>
-            seg.kind === 'blackout' ? (
-              <span key={idx} className="blackout-block" aria-label="Redacted">
-                {seg.text}
-              </span>
-            ) : (
-              <span key={idx}>{seg.text}</span>
-            ),
-          )}
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="text-card">
+    <div className="text-card" ref={cardRef}>
       <div className="legend-bar" aria-label="Highlight legend">
         <span className="legend-item">
           <span className="legend-swatch legend-swatch-exact" />
-          Exact name
+          Name match
         </span>
         <span className="legend-item">
           <span className="legend-swatch legend-swatch-ai-name" />
-          AI name
+          Clara: name
         </span>
         <span className="legend-item">
           <span className="legend-swatch legend-swatch-ai-gendered" />
-          AI gendered
+          Clara: gendered word
         </span>
         <span className="legend-item">
           <span className="legend-swatch legend-swatch-accepted" />
-          Accepted
+          Blacked out (hover to peek)
         </span>
         <span className="legend-item">
           <span className="legend-swatch legend-swatch-rejected" />
-          Rejected
+          Kept
         </span>
         {!readOnly && (
-          <span className="legend-tip">Select any text to add a custom blackout</span>
+          <span className="legend-tip">Highlight anything to black it out. Click a mark to flip it</span>
         )}
       </div>
 
-      {pendingSelection && !readOnly && (
-        <div className="selection-bar" role="region" aria-label="Add custom blackout">
-          <span className="selection-preview">
-            Selected: <q>{pendingSelection.text}</q>{' '}
-            <span className="selection-offsets">
-              ({pendingSelection.start}–{pendingSelection.end})
-            </span>
-          </span>
-          <div className="selection-actions">
-            <button
-              type="button"
-              className="btn btn-xs btn-primary"
-              onClick={() => onAddSelectionSpan(pendingSelection, 'name')}
-            >
-              + Black out (Name)
-            </button>
-            <button
-              type="button"
-              className="btn btn-xs btn-secondary"
-              onClick={() => onAddSelectionSpan(pendingSelection, 'gendered')}
-            >
-              + Black out (Gendered)
-            </button>
-            <button
-              type="button"
-              className="btn btn-xs btn-ghost"
-              onClick={() => {
-                window.getSelection()?.removeAllRanges();
-                onSelectionChange(null);
-              }}
-            >
-              Cancel
-            </button>
-          </div>
+      {pendingSelection && pillPos && !readOnly && (
+        <div
+          className="selection-pill"
+          style={{ top: pillPos.top, left: pillPos.left }}
+          // Keep the highlight while the button is pressed
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          <button
+            type="button"
+            className="btn btn-xs btn-primary"
+            onClick={() => onAddSelectionSpan(pendingSelection, 'name')}
+          >
+            Black out <kbd className="btn-kbd">a</kbd>
+          </button>
         </div>
       )}
 
@@ -263,17 +234,19 @@ export function AnnotatedText({
 
           const span = seg.span;
           const isSelected = span.id === selectedSpanId;
+          const isRewritten =
+            span.decision === 'accepted' && span.replacement !== undefined;
 
           return (
+            <span key={`s-${span.id}-${seg.start}`} className="text-span-wrap">
             <mark
-              key={`s-${span.id}-${seg.start}`}
               ref={isSelected ? selectedMarkRef : null}
               data-offset-start={seg.start}
               data-span-id={span.id}
               tabIndex={0}
               role="button"
               aria-pressed={isSelected}
-              title={`${span.source} · ${span.kind} · ${span.decision} — ${span.reason}`}
+              title={span.reason}
               className={getSpanClassNames(span, isSelected)}
               onClick={(e) => {
                 // Only select span if user didn't drag-select text across it
@@ -282,17 +255,25 @@ export function AnnotatedText({
                   return;
                 }
                 e.stopPropagation();
-                onSelectSpan(span.id);
+                if (readOnly) onSelectSpan(span.id);
+                else onToggleSpan(span.id);
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  onSelectSpan(span.id);
+                  if (readOnly) onSelectSpan(span.id);
+                  else onToggleSpan(span.id);
                 }
               }}
             >
               {seg.text}
             </mark>
+            {isRewritten && (
+              <span className="text-span-replacement" aria-label={`Rewritten as ${span.replacement}`}>
+                {span.replacement}
+              </span>
+            )}
+            </span>
           );
         })}
       </div>

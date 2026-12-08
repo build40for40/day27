@@ -57,6 +57,7 @@ import {
   type ServerConfig,
   type SkipRequestBody,
   type SkipResponse,
+  type ReopenResponse,
 } from './types.js';
 
 export interface ApplyClientLike {
@@ -269,17 +270,32 @@ function findMatchingAuditNote(
   return { status: matchedStatus, noteId: matchedNoteId };
 }
 
+/** Longest hand-written replacement accepted for one span. */
+const MAX_REPLACEMENT_LENGTH = 200;
+
+/** Longest reference the admin can write by hand (a long reference is ~6,000). */
+const MAX_EDITED_TEXT_LENGTH = 30000;
+
 function summarizeBlackouts(spans: readonly ApproveSpanInput[]): string {
   if (spans.length === 0) {
     return 'No blackouts applied.';
   }
   const preview = spans
     .slice(0, 12)
-    .map((span) => `"${span.text}" (${span.kind})`)
+    .map((span) =>
+      span.replacement !== undefined
+        ? `"${span.text}" rewritten as "${span.replacement}" (${span.kind})`
+        : `"${span.text}" (${span.kind})`,
+    )
     .join(', ');
   const suffix =
     spans.length > 12 ? `, and ${spans.length - 12} more` : '';
-  return `${spans.length} blackout${spans.length === 1 ? '' : 's'}: ${preview}${suffix}`;
+  const rewrites = spans.filter((span) => span.replacement !== undefined).length;
+  const label =
+    rewrites > 0
+      ? `${spans.length} change${spans.length === 1 ? '' : 's'} (${rewrites} rewritten by hand)`
+      : `${spans.length} blackout${spans.length === 1 ? '' : 's'}`;
+  return `${label}: ${preview}${suffix}`;
 }
 
 function validateApproveBody(
@@ -328,6 +344,16 @@ function validateApproveBody(
     if (span.reason !== undefined && typeof span.reason !== 'string') {
       throw new HttpError(400, `spans[${i}].reason must be a string.`);
     }
+    if (
+      span.replacement !== undefined &&
+      (typeof span.replacement !== 'string' ||
+        span.replacement.length > MAX_REPLACEMENT_LENGTH)
+    ) {
+      throw new HttpError(
+        400,
+        `spans[${i}].replacement must be a string of at most ${MAX_REPLACEMENT_LENGTH} characters.`,
+      );
+    }
 
     spans.push({
       start: span.start,
@@ -335,6 +361,7 @@ function validateApproveBody(
       text: span.text,
       kind: span.kind,
       ...(span.reason !== undefined ? { reason: span.reason } : {}),
+      ...(span.replacement !== undefined ? { replacement: span.replacement } : {}),
     });
   }
 
@@ -342,9 +369,22 @@ function validateApproveBody(
     throw new HttpError(400, 'adminName must be a string.');
   }
 
+  if (
+    record.editedText !== undefined &&
+    (typeof record.editedText !== 'string' ||
+      record.editedText.trim().length === 0 ||
+      record.editedText.length > MAX_EDITED_TEXT_LENGTH)
+  ) {
+    throw new HttpError(
+      400,
+      `editedText must be non-empty text of at most ${MAX_EDITED_TEXT_LENGTH} characters.`,
+    );
+  }
+
   return {
     spans,
     ...(record.adminName !== undefined ? { adminName: record.adminName } : {}),
+    ...(typeof record.editedText === 'string' ? { editedText: record.editedText } : {}),
   };
 }
 
@@ -1911,7 +1951,9 @@ export class ReviewerService {
     }
 
     const body = validateApproveBody(rawBody, item.originalText.length);
-    const redactedText = applyBlackouts(item.originalText, body.spans);
+    // The admin's own version of the whole reference wins over the marks
+    const redactedText =
+      body.editedText ?? applyBlackouts(item.originalText, body.spans);
     const approvedBy =
       body.adminName?.trim() || this.config.defaultAdminName;
     const approvedAt = this.now().toISOString();
@@ -1929,7 +1971,10 @@ export class ReviewerService {
         approvedAt,
         blackoutCount: body.spans.length,
       },
-      summary: summarizeBlackouts(body.spans),
+      summary:
+        body.editedText !== undefined
+          ? `Edited by hand. ${summarizeBlackouts(body.spans)}`
+          : summarizeBlackouts(body.spans),
       originalText: item.originalText,
     });
 
@@ -2117,6 +2162,79 @@ export class ReviewerService {
       status: 'cleared',
       applyNoteId: noteId !== undefined ? String(noteId) : null,
     });
+
+    return {
+      ok: true,
+      ...(noteId !== undefined ? { noteId } : {}),
+    };
+  }
+
+  /**
+   * Undo an All clear or a send: Clara looks at the reference again. Apply
+   * keeps whatever text it has until the admin sends a new version, and a
+   * private note records the reopen so the next scan doesn't skip it.
+   */
+  async reopenReference(id: string): Promise<ReopenResponse> {
+    const item = this.items.get(id);
+    if (!item) {
+      throw new HttpError(404, `Reference "${id}" not found.`);
+    }
+    if (item.status === 'pending') {
+      throw new HttpError(409, 'That reference is already open.');
+    }
+
+    const reopenedAt = this.now().toISOString();
+    const wasSent = item.status === 'approved';
+    const noteContent = formatAuditNote({
+      metadata: {
+        taskId: item.taskId,
+        ...(item.recommendationId !== undefined
+          ? { recommendationId: item.recommendationId }
+          : {}),
+        questionId: item.questionId,
+        taskUpdatedAt: item.taskUpdatedAt,
+        status: 'reopened',
+        approvedBy: this.config.defaultAdminName,
+        approvedAt: reopenedAt,
+        blackoutCount: 0,
+      },
+      summary: wasSent
+        ? 'Reopened after sending. Apply keeps the sent version until a new one goes.'
+        : 'Reopened after All clear. Clara is checking it again.',
+      originalText: item.originalText,
+    });
+
+    let noteId: number | string | undefined;
+
+    if (this.config.mockMode) {
+      this.mockNoteSeq += 1;
+      noteId = `mock-note-${this.mockNoteSeq}`;
+      const existing = this.mockNotesByApp.get(item.applicationId) ?? [];
+      existing.push({
+        id: this.mockNoteSeq,
+        content: noteContent,
+        is_private: true,
+        application: item.applicationId,
+        created_at: reopenedAt,
+      });
+      this.mockNotesByApp.set(item.applicationId, existing);
+    } else {
+      const client = this.getOrCreateApplyClient();
+      const guardContext: WriteGuardContext = {
+        ...(item.programId !== undefined ? { programId: item.programId } : {}),
+        ...(item.programName !== undefined
+          ? { programName: item.programName }
+          : {}),
+      };
+      const note = await client.createNote(
+        item.applicationId,
+        { content: noteContent, is_private: true },
+        guardContext,
+      );
+      noteId = note?.id;
+    }
+
+    item.status = 'pending';
 
     return {
       ok: true,

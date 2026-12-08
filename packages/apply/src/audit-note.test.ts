@@ -69,6 +69,26 @@ describe('audit note helpers', () => {
     expect(isTaskAlreadyChecked(notes, 999, 'q1', '2026-12-08T12:00:00Z')).toBe(false);
   });
 
+  it('checks a reference again once the admin reopens it, and skips it after the next decision', () => {
+    const note = (status: AuditNoteMetadata['status'], approvedAt: string) => ({
+      content: formatAuditNote({
+        metadata: { ...sampleMetadata, status, approvedAt },
+        summary: status,
+        originalText: 'Original reference text.',
+      }),
+    });
+    const at = sampleMetadata.taskUpdatedAt;
+    const cleared = note('clear', '2026-12-08T13:00:00Z');
+    const reopened = note('reopened', '2026-12-08T13:05:00Z');
+    const sent = note('approved', '2026-12-08T13:10:00Z');
+
+    expect(isTaskAlreadyChecked([cleared], 123, 'q1', at)).toBe(true);
+    expect(isTaskAlreadyChecked([cleared, reopened], 123, 'q1', at)).toBe(false);
+    expect(isTaskAlreadyChecked([reopened, cleared], 123, 'q1', at)).toBe(false);
+    expect(isTaskAlreadyChecked([cleared, reopened, sent], 123, 'q1', at)).toBe(true);
+    expect(parseAuditNote(reopened.content)?.metadata.status).toBe('reopened');
+  });
+
   it('tells the two referees on one task apart by recommendation id', () => {
     const notes = [
       {

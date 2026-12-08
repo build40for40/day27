@@ -3,6 +3,7 @@ import type {
   ProgramOption,
   ScanStatusResponse,
 } from '../types';
+import { ClaraMark } from './ClaraMark';
 import { ProgramSelector } from './ProgramSelector';
 
 interface TopBarProps {
@@ -22,22 +23,22 @@ interface TopBarProps {
 }
 
 function getPhaseHeadline(status: ScanStatusResponse, isStartingScan: boolean): string {
-  if (isStartingScan) return 'Starting scan';
-  if (status.phase === 'stopping') return 'Pausing scan...';
-  if (status.state === 'paused' || status.state === 'stopped') return 'Scan paused';
-  if (status.state === 'done') return 'Scan complete';
-  if (status.state === 'error') return 'Scan error';
+  if (isStartingScan) return 'Opening Apply';
+  if (status.phase === 'stopping') return 'Pausing…';
+  if (status.state === 'paused' || status.state === 'stopped') return 'Paused reading';
+  if (status.state === 'done') return 'Done reading';
+  if (status.state === 'error') return "I couldn't finish reading";
 
   switch (status.phase) {
     case 'loading-programs':
-      return 'Step 1/2 · Finding program';
+      return 'Step 1 of 2 · Finding the program';
     case 'listing-applications':
-      return 'Step 1/2 · Listing applications';
+      return 'Step 1 of 2 · Listing applications';
     case 'fetching-references':
     case 'checking-references':
-      return 'Step 2/2 · Scanning & checking applications';
+      return "Step 2 of 2 · I'm reading references";
     default:
-      return 'Scanning references';
+      return "I'm reading references";
   }
 }
 
@@ -86,16 +87,20 @@ export function TopBar({
       <div className="topbar-row">
         <div className="topbar-brand">
           <div className="brand-title-group">
-            <h1 className="brand-title">Reference Anonymisation Reviewer</h1>
+            <div className="wordmark">
+              <ClaraMark size={34} />
+              <h1 className="brand-title">Clara</h1>
+            </div>
             {health ? (
               <div className="badge-row" aria-label="Environment status">
-                <span
-                  className={`badge ${
-                    health.mode === 'live' ? 'badge-mode-live' : 'badge-mode-mock'
-                  }`}
-                >
-                  {health.mode === 'live' ? 'LIVE' : 'MOCK'}
-                </span>
+                {health.mode !== 'live' && (
+                  <span
+                    className="badge badge-mode-mock"
+                    title="Practice mode: fake references from the fixtures, nothing is sent to Apply"
+                  >
+                    Practice mode
+                  </span>
+                )}
                 <ProgramSelector
                   programs={programs}
                   selectedProgramName={health.programName}
@@ -109,10 +114,10 @@ export function TopBar({
               </div>
             ) : healthError ? (
               <span className="badge badge-error" role="alert">
-                Server offline: {healthError}
+                I can't reach the app on this laptop: {healthError}
               </span>
             ) : (
-              <span className="badge badge-muted">Connecting...</span>
+              <span className="badge badge-muted">Waking up…</span>
             )}
           </div>
         </div>
@@ -121,11 +126,11 @@ export function TopBar({
           {isScanning ? (
             <button
               type="button"
-              className="btn btn-danger btn-stop-scan"
+              className="btn btn-outline btn-stop-scan"
               onClick={onStopScan}
               disabled={isStopping}
             >
-              {isStopping ? 'Pausing...' : 'Pause Scan'}
+              {isStopping ? 'Pausing…' : 'Pause'}
             </button>
           ) : canResume ? (
             <div className="scan-resume-group">
@@ -135,14 +140,14 @@ export function TopBar({
                 onClick={onResumeScan}
                 disabled={Boolean(healthError) || isSwitchingProgram}
               >
-                Resume Scan
+                Resume
               </button>
               <button
                 type="button"
                 className="btn btn-secondary"
                 onClick={onStartScan}
                 disabled={Boolean(healthError) || isSwitchingProgram}
-                title="Discard paused progress and scan from the beginning"
+                title="Forget where I got to and start reading again"
               >
                 Restart
               </button>
@@ -154,7 +159,7 @@ export function TopBar({
               onClick={onStartScan}
               disabled={Boolean(healthError) || isSwitchingProgram}
             >
-              Scan References
+              Read references
             </button>
           )}
         </div>
@@ -179,26 +184,26 @@ export function TopBar({
               {(scanStatus.applicationsTotal ?? 0) > 0 && (
                 <>
                   <strong>
-                    {scanStatus.applicationsFetched ?? 0} / {scanStatus.applicationsTotal}
+                    {scanStatus.applicationsFetched ?? 0} of {scanStatus.applicationsTotal}
                   </strong>{' '}
-                  apps
+                  applications
                   <span className="dot-sep" aria-hidden="true">
                     ·
                   </span>
                 </>
               )}
               <strong>
-                {scanStatus.scanned} / {scanStatus.total}
+                {scanStatus.scanned} of {scanStatus.total}
               </strong>{' '}
-              checked
+              read
               <span className="dot-sep" aria-hidden="true">
                 ·
               </span>
-              <strong>{scanStatus.flagged}</strong> flagged
+              <strong>{scanStatus.flagged}</strong> need your eye
               <span className="dot-sep" aria-hidden="true">
                 ·
               </span>
-              <strong>{scanStatus.skipped}</strong> skipped
+              <strong>{scanStatus.skipped}</strong> already done
             </span>
           </div>
 
@@ -222,7 +227,7 @@ export function TopBar({
               <div className="scan-errors-title">
                 {scanStatus.error
                   ? scanStatus.error
-                  : `${errorsList.length} error${errorsList.length === 1 ? '' : 's'} occurred during scan`}
+                  : `${errorsList.length} ${errorsList.length === 1 ? 'thing' : 'things'} went wrong while I was reading`}
               </div>
               {errorsList.length > 0 && (
                 <ul className="scan-errors-list">

@@ -78,6 +78,8 @@ export function buildSegments(
 export interface MergedInterval {
   start: number;
   end: number;
+  /** The admin's own words, kept only when no other accepted span overlaps. */
+  replacement?: string;
 }
 
 export function mergeAcceptedIntervals(
@@ -97,17 +99,24 @@ export function mergeAcceptedIntervals(
   const merged: MergedInterval[] = [];
   for (const span of accepted) {
     const prev = merged[merged.length - 1];
-    if (prev && span.start <= prev.end) {
+    if (prev && span.start < prev.end) {
+      // Overlaps merge into one blackout, matching the server.
       prev.end = Math.max(prev.end, span.end);
+      delete prev.replacement;
     } else {
-      merged.push({ start: span.start, end: span.end });
+      merged.push(
+        span.replacement !== undefined
+          ? { start: span.start, end: span.end, replacement: span.replacement }
+          : { start: span.start, end: span.end },
+      );
     }
   }
   return merged;
 }
 
 /**
- * Deterministically replaces all accepted spans with BLACKOUT_TOKEN (█████).
+ * Deterministically replaces all accepted spans with BLACKOUT_TOKEN (█████),
+ * or with the admin's own words for a rewritten span.
  * Nothing outside accepted spans is altered.
  */
 export function applyBlackouts(
@@ -125,7 +134,7 @@ export function applyBlackouts(
     if (interval.start > cursor) {
       result += originalText.slice(cursor, interval.start);
     }
-    result += BLACKOUT_TOKEN;
+    result += interval.replacement ?? BLACKOUT_TOKEN;
     cursor = interval.end;
   }
   if (cursor < originalText.length) {
@@ -135,7 +144,7 @@ export function applyBlackouts(
 }
 
 export interface PreviewSegment {
-  kind: 'plain' | 'blackout';
+  kind: 'plain' | 'blackout' | 'rewrite';
   text: string;
 }
 
@@ -157,10 +166,11 @@ export function buildPreviewSegments(
         text: originalText.slice(cursor, interval.start),
       });
     }
-    segments.push({
-      kind: 'blackout',
-      text: BLACKOUT_TOKEN,
-    });
+    segments.push(
+      interval.replacement !== undefined
+        ? { kind: 'rewrite', text: interval.replacement }
+        : { kind: 'blackout', text: BLACKOUT_TOKEN },
+    );
     cursor = interval.end;
   }
   if (cursor < originalText.length) {

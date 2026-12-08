@@ -281,6 +281,19 @@ export function createReviewerRequestHandler(
           return;
         }
 
+        const reopenMatch = /^\/api\/references\/([^/]+)\/reopen$/.exec(pathname);
+        if (method === 'POST' && reopenMatch) {
+          let id: string;
+          try {
+            id = decodeURIComponent(reopenMatch[1]!);
+          } catch {
+            throw new HttpError(400, 'Invalid reference ID encoding.');
+          }
+          const result = await service.reopenReference(id);
+          sendJson(res, 200, result);
+          return;
+        }
+
         sendJson(res, 404, { error: 'Not found' });
         return;
       }

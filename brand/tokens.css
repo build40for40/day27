@@ -1,5 +1,5 @@
 /* Clara brand tokens ("Margin Notes" direction). Source of truth: brand/brand.json.
-   Clara writes in clay, you write in ink. Base 80 / anchor 16 / accent 4. */
+   Clara writes in clay, you decide in fern. Base 72 / anchor 14 / decision 10 / accent 4. */
 
 :root {
   /* Base */
@@ -18,6 +18,13 @@
   --kiln: #8f3b21;
   --slip: #f3d5c4;
 
+  /* Decision (the admin's colours) */
+  --fern: #2f5d46;
+  --fern-deep: #24493a;
+  --sage: #dce8d2;
+  --meadow: #e5e6d4;
+  --marigold: #f2c14e;
+
   /* Roles */
   --bg: var(--oat-paper);
   --bg-panel: var(--bisque);
@@ -31,10 +38,16 @@
   --suggest-line: var(--clay);
   --suggest-text: var(--kiln);
   --blackout: var(--ink);
+  --primary: var(--fern);
+  --primary-hover: var(--fern-deep);
+  --done-wash: var(--sage);
+  --done-text: var(--fern-deep);
+  --waiting: var(--marigold);
+  --bg-list: var(--meadow);
   --focus-ring: 0 0 0 1px var(--ink), 0 0 0 4px var(--slip);
 
   /* Type (self-host both families with the app) */
-  --font-serif: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-serif: 'Fraunces Variable', 'Fraunces', 'Iowan Old Style', Georgia, serif;
   --font-sans: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
 
   --text-display: 400 56px/1.05 var(--font-serif);

@@ -116,7 +116,7 @@ export function ProgramSelector({
         title={`Switch SurveyMonkey Apply program (${selectedProgramName})`}
       >
         <span className="program-trigger-text">
-          {isSwitching ? 'Switching program...' : selectedProgramName}
+          {isSwitching ? 'Switching…' : selectedProgramName}
         </span>
         <span className="program-trigger-caret" aria-hidden="true">
           {open ? '▴' : '▾'}
@@ -130,7 +130,7 @@ export function ProgramSelector({
               ref={searchInputRef}
               type="search"
               className="program-search-input"
-              placeholder="Search programs by name or ID..."
+              placeholder="Find a program by name or number"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
@@ -149,14 +149,14 @@ export function ProgramSelector({
 
           <div className="program-dropdown-meta">
             {isLoading
-              ? 'Loading accessible programs...'
+              ? 'Fetching your programs…'
               : `${filtered.length} of ${programs.length} program${programs.length === 1 ? '' : 's'}`}
           </div>
 
           <ul className="program-list" role="listbox">
             {filtered.length === 0 ? (
               <li className="program-empty">
-                {isLoading ? 'Fetching programs...' : 'No matching programs'}
+                {isLoading ? 'Fetching programs…' : 'No program matches that'}
               </li>
             ) : (
               filtered.map((program, idx) => {

@@ -103,11 +103,18 @@ export interface ApproveSpanInput {
   text: string;
   kind: SpanKind;
   reason?: string;
+  /** The admin's own words to use instead of █████ (the pencil). */
+  replacement?: string;
 }
 
 export interface ApproveRequestBody {
   spans: ApproveSpanInput[];
   adminName?: string;
+  /**
+   * The admin's own version of the whole reference. When set it's written to
+   * Apply as is, and the spans only describe what Clara marked, for the note.
+   */
+  editedText?: string;
 }
 
 export interface ApproveResponse {
@@ -132,6 +139,11 @@ export interface RefreshApplicationResponse {
   changedCount: number;
   recheckedCount: number;
   items: ReviewItem[];
+}
+
+export interface ReopenResponse {
+  ok: true;
+  noteId?: number | string;
 }
 
 export interface FixtureReference {
