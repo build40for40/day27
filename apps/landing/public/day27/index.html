@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 27 of 40 for 40</title>
+    <meta name="description" content="Being built live today, from London, as part of 40 for 40.">
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #fbf7ef;
+        --ink: #1c1a17;
+        --soft: #6b645a;
+        --line: #e4dccd;
+        --pop: #c8421c;
+        --on-pop: #fff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #171512;
+          --ink: #f4eee2;
+          --soft: #a59c8e;
+          --line: #332f28;
+          --pop: #ff7a52;
+          --on-pop: #1c1a17;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: 24px 16px;
+        background: var(--paper);
+        color: var(--ink);
+        font: 17px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main { width: 100%; max-width: 34rem; }
+      .day {
+        display: inline-block;
+        margin: 0 0 20px;
+        padding: 4px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--soft);
+        font-size: 0.8rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .day b { color: var(--pop); font-weight: 600; }
+      h1 {
+        margin: 0 0 12px;
+        font-size: clamp(2.4rem, 11vw, 4rem);
+        line-height: 1.02;
+        letter-spacing: -0.03em;
+        text-wrap: balance;
+      }
+      p { margin: 0 0 16px; text-wrap: pretty; }
+      .problem { color: var(--soft); }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 28px;
+      }
+      nav a {
+        padding: 10px 16px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        color: inherit;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      nav a:first-child { background: var(--pop); border-color: var(--pop); color: var(--on-pop); }
+      nav a:hover { border-color: var(--ink); }
+      a:focus-visible { outline: 3px solid var(--pop); outline-offset: 3px; }
+      footer { margin-top: 40px; color: var(--soft); font-size: 0.85rem; }
+      footer a { color: inherit; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="day"><b>●</b> Day 27 of 40 for 40</p>
+      <h1>Day 27</h1>
+      <p>We're building this one live, right now. Nothing to click yet, but give it until 5pm UK time.</p>
+      <nav>
+        <a href="https://www.twitch.tv/40for40">Watch the build</a>
+        <a href="https://github.com/build40for40/day27">Read the code</a>
+        <a href="https://build40for40.com">All 40 days</a>
+      </nav>
+      <footer>Open source under the <a href="https://github.com/build40for40/day27/blob/main/LICENSE">MIT licence</a>. Help yourself.</footer>
+    </main>
+  </body>
+</html>
