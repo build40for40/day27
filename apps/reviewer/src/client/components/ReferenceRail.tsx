@@ -220,7 +220,7 @@ export function ReferenceRail({
 
       <div className="rail-footer">
         <span className="shortcut-hint">
-          <kbd>[</kbd> / <kbd>]</kbd> or <kbd>↑</kbd> <kbd>↓</kbd> switch reference
+          <kbd>↑</kbd> <kbd>↓</kbd> switch reference
         </span>
       </div>
     </aside>

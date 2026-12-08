@@ -17,6 +17,7 @@ interface ReviewPaneProps {
   isSubmitting: boolean;
   pendingSelection: TextSelectionRange | null;
   onSelectSpan: (spanId: string) => void;
+  onToggleSpan: (spanId: string) => void;
   onSetDecision: (spanId: string, decision: SpanDecision) => void;
   onAcceptAllNameMatches: () => void;
   onDeleteSpan: (spanId: string) => void;
@@ -56,6 +57,7 @@ export function ReviewPane({
   isSubmitting,
   pendingSelection,
   onSelectSpan,
+  onToggleSpan,
   onSetDecision,
   onAcceptAllNameMatches,
   onDeleteSpan,
@@ -94,6 +96,7 @@ export function ReviewPane({
     (s) =>
       s.decision === 'pending' && (s.source === 'exact-name' || s.kind === 'name'),
   );
+  const pendingCount = spans.filter((s) => s.decision === 'pending').length;
   const refLabel = item.applicationRef || `Application #${item.applicationId}`;
 
   return (
@@ -141,6 +144,17 @@ export function ReviewPane({
                 {pendingNameMatches.length > 0 && (
                   <span className="btn-badge">{pendingNameMatches.length}</span>
                 )}
+              </button>
+            )}
+
+            {!notesOpen && (
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => setNotesOpen(true)}
+              >
+                Clara's notes
+                {pendingCount > 0 && <span className="btn-badge">{pendingCount}</span>}
               </button>
             )}
 
@@ -227,6 +241,7 @@ export function ReviewPane({
             readOnly={readOnly}
             pendingSelection={pendingSelection}
             onSelectSpan={onSelectSpan}
+            onToggleSpan={onToggleSpan}
             onSelectionChange={onSelectionChange}
             onAddSelectionSpan={onAddSelectionSpan}
           />
@@ -249,22 +264,19 @@ export function ReviewPane({
 
       <footer className="shortcut-bar" aria-label="Keyboard shortcuts">
         <span>
-          <kbd>j</kbd> <kbd>k</kbd> next and previous mark
+          <kbd>↑</kbd> <kbd>↓</kbd> previous and next reference
         </span>
         <span>
-          <kbd>a</kbd> black out
+          <kbd>←</kbd> <kbd>→</kbd> previous and next mark
+        </span>
+        <span>
+          <kbd>a</kbd> black out the mark or highlight
         </span>
         <span>
           <kbd>r</kbd> keep
         </span>
         <span>
           <kbd>w</kbd> edit the text yourself
-        </span>
-        <span>
-          <kbd>e</kbd> black out a selection
-        </span>
-        <span>
-          <kbd>[</kbd> <kbd>]</kbd> previous and next reference
         </span>
       </footer>
     </main>

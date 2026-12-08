@@ -685,10 +685,10 @@ kbd {
 }
 
 .text-card {
+  position: relative;
   background: var(--oat-paper);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
-  overflow: hidden;
 }
 
 .legend-bar {
@@ -748,39 +748,16 @@ kbd {
   color: var(--text-muted);
 }
 
-.selection-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  padding: var(--space-3) var(--space-5);
-  background: var(--bisque);
-  border-bottom: 1px solid var(--line);
-  font: var(--text-note);
+.selection-pill {
+  position: absolute;
+  z-index: 5;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 4px 10px rgba(43, 33, 24, 0.18));
 }
 
-.selection-preview {
-  color: var(--ink);
-}
-
-.selection-offsets {
-  color: var(--text-muted);
-  font: var(--text-label);
-}
-
-.selection-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.preview-banner {
-  padding: var(--space-3) var(--space-5);
-  background: var(--ink);
-  color: var(--oat-paper);
-  font: var(--text-note);
+.selection-pill .btn-kbd {
+  background: rgba(255, 255, 255, 0.18);
+  color: inherit;
 }
 
 /* The manuscript */
@@ -1111,45 +1088,20 @@ textarea.reference-editor {
   color: var(--ink);
 }
 
-/* Notes hidden: a thin tab in the margin */
+/* Notes hidden: the reference takes a centred reading column */
 
 .review-workspace-notes-hidden {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.notes-collapsed {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--oat-paper);
-  color: var(--walnut);
-  cursor: pointer;
+.review-workspace-notes-hidden .review-text-col {
+  width: 100%;
+  max-width: calc(var(--measure-manuscript) + 2 * var(--space-6) + 2px);
+  margin: 0 auto;
 }
 
-.notes-collapsed:hover {
-  background: var(--bisque);
-  color: var(--ink);
-}
-
-.notes-collapsed-label {
-  writing-mode: vertical-rl;
-  font: var(--text-label);
-}
-
-.notes-collapsed-count {
-  min-width: 22px;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-pill);
-  background: var(--waiting);
-  color: var(--ink);
-  font: var(--text-label);
+.review-workspace-notes-hidden .review-inspector-col {
+  display: none;
 }
 
 /* Shortcut bar */
