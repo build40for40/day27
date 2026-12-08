@@ -7,6 +7,12 @@
   "packageManager": "pnpm@12.6.0",
   "scripts": {
     "dev": "pnpm --filter landing dev",
-    "deploy": "pnpm --filter landing run deploy"
+    "deploy": "pnpm --filter landing run deploy",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "build": "pnpm -r --if-present build",
+    "reviewer": "pnpm --filter @day27/reviewer start",
+    "reviewer:mock": "REVIEWER_MOCK_MODE=true pnpm --filter @day27/reviewer start",
+    "seed:test": "pnpm --filter @day27/reviewer exec tsx ../../scripts/seed-test-program.ts"
   }
 }
