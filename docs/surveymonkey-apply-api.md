@@ -73,6 +73,8 @@ Also writable, but not needed here: applications, users, organisations, teams, a
 
 ## What this means for the build
 
+> Replaced by [`architecture.md`](architecture.md). Since this was written, UCL decided: black out instead of rewording, no custom fields, no reopening, and nobody gets contacted. The first ideas are kept below for the record.
+
 The loop can live entirely in Apply:
 
 1. Poll for new or changed recommendation tasks in the program.

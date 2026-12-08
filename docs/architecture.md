@@ -77,14 +77,42 @@ The laptop runs Windows. Node.js and pnpm run natively in PowerShell, so the app
 
 Check `node -v` and whether a portable Node runs on the actual laptop before picking.
 
+Elizabeth's step-by-step check is on the Superthread card [Windows check: can Elizabeth's laptop run the reference checker?](https://app.superthread.com/40for40/card-532-windows-check-can-elizabeths-laptop-run-the-reference-checker) on the day27 board.
+
 ## Building it live on stream
 
 Twitch is public, so **real references never go on screen**. Build and demo against `UCL Doc School - Test`, filled with fake applicants and references in the same shape as the real UELA ones. Copy the structure of the real program, never its content. Real UELA data stays on the admissions team's screens only.
 
+## Development data
+
+### Read-only look at the real UELA program
+
+- **One script, kept out of the repo,** using an Apply client that refuses anything other than `GET`. It never refreshes the token either: refreshing changes the refresh token, and only the laptop should hold the current one.
+- **It reads:**
+  - programs (to find the UELA and Test ids)
+  - UELA's stages and task definitions (`GET /api/tasks/?program=<id>`)
+  - a handful of applications and their tasks
+- **It prints only the shape:** task names and types, the question ids in each referee task, whether each answer is text, HTML or a file, text lengths, and counts (applications, completed references, file uploads). Answer text is replaced with its length, so no real reference or name ends up in a terminal, a transcript or the repo.
+- **The output goes in `docs/uela-data-shape.md`:** question ids, task names and counts only.
+
+### Fake data in the Test program
+
+- **What the API can't do:** it can't create forms, questions or tasks. So `UCL Doc School - Test` needs a referee task set up like UELA's in the Apply admin screens, or it already has one. The read-only look tells us which.
+- **What the seeding script creates:** fake applicants (`POST /api/users/`) and their applications (`POST /api/applications/`). Its client refuses to write to any program except Test.
+- **Fake applicants get `@example.com` emails.** That's a domain reserved for examples, so any email Apply sends on its own goes nowhere.
+- **Filling the fake references uses the same write the real app needs:** `PATCH` on the referee task. If that works on Test, the main unknown is settled. If it doesn't, the fallback is to submit the fake references through Apply's referee link.
+- **The fake references live in the repo as fixtures** (`fixtures/references.json`), each with the blackouts it should get. That makes them the checker's test set too. They include:
+  - the applicant's name
+  - gendered words about the applicant
+  - traps that shouldn't be blacked out: "his group" about the supervisor, a name inside a longer word, the referee's own name
+  - plenty of clean references
+
 ## Still to find out
 
-1. **What a real UELA reference looks like in the data:** which question ids hold the text, and whether any referee uploaded a file. A read-only look at the real program with the admin credentials answers this.
-2. **The Apply site's address** (`https://<site>.smapply.org`), which isn't in the secrets yet.
-3. **That the write works:** `PATCH` on a referee's task (type 7) in the test program, and what the referee sees afterwards.
-4. **How Node gets onto the laptop** (see "Running it on Windows").
-5. **Test set:** last round's roughly 115 flagged references, with names removed, to measure how much the checker catches and how often it's wrong.
+1. **What a real UELA reference looks like in the data:** the read-only look above answers this.
+2. **The Apply site's address** (`https://<site>.smapply.org`), which isn't in the secrets yet. Add it as `SURVEY_MONKEY_BASE_URL`.
+3. **The credential values on the build machine:** GitHub secrets can't be read back, so whoever holds them puts them in `day27/.env` (gitignored).
+4. **Whether the Test program has a referee task like UELA's,** and whether the admin account has the "Add users" and "Create Applications" permissions needed to seed it.
+5. **That the write works:** `PATCH` on a referee's task (type 7) in the Test program, and what the referee sees afterwards.
+6. **How Node gets onto the laptop:** Elizabeth's Windows check.
+7. **Test set:** last round's roughly 115 flagged references, with names removed, to measure how much the checker catches and how often it's wrong.
