@@ -83,6 +83,7 @@ Context from Superthread page 207 (`Day 27 - plan & brief`):
 - Is it acceptable to rewrite/anonymize references automatically, or only to flag them and ask referees to resubmit? How important is looping in referees or candidates?
 - How should checked status and stage transitions be represented inside Apply?
 - Has the risk assessment for Mistral (or Copilot) been signed off?
+- Beyond names and gender, should references hide anything that hints at ethnicity, race, nationality or religion? Clara leaves it to the admin for now.
 
 ### Next steps
 
@@ -97,6 +98,7 @@ Don't record architecture, design or tech choices here until the team has made t
 - **Runs locally on the admin's laptop** (Windows), not hosted. No server, no database. Apply holds the record.
 - **UCL is OK** with reference text going to Claude.
 - **Black out, don't reword:** the applicant's name and gendered words about the applicant get `█████`. Most other identifying details are out of scope. Clara never rewords anything itself, but the admin can edit the whole reference by hand with the pencil (rework a sentence so a name or "her" isn't needed), trusting their judgement. What they write goes to Apply, and the private note keeps the original (8 December 2026).
+- **Ethnicity, race and nationality are left in** (8 December 2026): Clara only flags names and gendered words. Telling "this student is from Nigeria" (hide) from "graduated from the University of Nigeria" (keep) is a judgement call, so the admin highlights anything like that by hand. Whether more should be hidden is UCL's call, not ours.
 - **Send all at once** (8 December 2026): one button blacks out every suggestion the admin hasn't kept and sends every reference to Apply, one after another, after a confirm step.
 - **Leave UCL's Apply configuration alone:** no new custom fields, statuses or automations. The app records what it did in private, admin-only notes.
 - **Contact nobody:** no emails to referees or applicants, and no Apply automations.
