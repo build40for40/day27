@@ -12,3 +12,8 @@ minimumReleaseAgeExclude:
   - caniuse-lite
   - electron-to-chromium
   - form-data
+
+# Rollup 4.70.1 came out on 8 December 2026 and fails pnpm's minimum release age
+# check, which blocked every install. Pin the previous release until it ages in.
+overrides:
+  rollup: 4.70.0
