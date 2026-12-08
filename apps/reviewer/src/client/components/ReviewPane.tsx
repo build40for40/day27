@@ -1,5 +1,7 @@
 import type { ReviewItem, SpanDecision, SpanKind, WorkingSpan } from '../types';
 import { AnnotatedText, type TextSelectionRange } from './AnnotatedText';
+import { Pencil } from './Pencil';
+import { ReferenceEditor } from './ReferenceEditor';
 import { SpanInspector } from './SpanInspector';
 import { ClaraMark } from './ClaraMark';
 import { STATUS_LABELS } from './ReferenceRail';
@@ -9,14 +11,14 @@ interface ReviewPaneProps {
   spans: WorkingSpan[];
   selectedSpanId: string | null;
   editingSpanId: string | null;
-  rewritingSpanId: string | null;
-  previewBlackout: boolean;
+  /** The admin's own version of the whole reference, if they've written one. */
+  editedText: string | undefined;
+  isEditingText: boolean;
   isSubmitting: boolean;
   pendingSelection: TextSelectionRange | null;
   onSelectSpan: (spanId: string) => void;
   onSetDecision: (spanId: string, decision: SpanDecision) => void;
   onAcceptAllNameMatches: () => void;
-  onTogglePreview: () => void;
   onStartEdit: (spanId: string) => void;
   onCancelEdit: () => void;
   onSaveEdit: (
@@ -26,10 +28,10 @@ interface ReviewPaneProps {
   onDeleteSpan: (spanId: string) => void;
   onSelectionChange: (selection: TextSelectionRange | null) => void;
   onAddSelectionSpan: (selection: TextSelectionRange, kind: SpanKind) => void;
-  onRewriteSelection: (selection: TextSelectionRange) => void;
-  onStartRewrite: (spanId: string) => void;
-  onCancelRewrite: () => void;
-  onSaveRewrite: (spanId: string, replacement: string) => void;
+  onStartEditText: () => void;
+  onChangeEditText: (text: string) => void;
+  onDoneEditText: () => void;
+  onDiscardEditText: () => void;
   onApprove: () => void;
   onSkip: () => void;
 }
@@ -55,24 +57,23 @@ export function ReviewPane({
   spans,
   selectedSpanId,
   editingSpanId,
-  rewritingSpanId,
-  previewBlackout,
+  editedText,
+  isEditingText,
   isSubmitting,
   pendingSelection,
   onSelectSpan,
   onSetDecision,
   onAcceptAllNameMatches,
-  onTogglePreview,
   onStartEdit,
   onCancelEdit,
   onSaveEdit,
   onDeleteSpan,
   onSelectionChange,
   onAddSelectionSpan,
-  onRewriteSelection,
-  onStartRewrite,
-  onCancelRewrite,
-  onSaveRewrite,
+  onStartEditText,
+  onChangeEditText,
+  onDoneEditText,
+  onDiscardEditText,
   onApprove,
   onSkip,
 }: ReviewPaneProps) {
@@ -93,6 +94,8 @@ export function ReviewPane({
 
   const readOnly = item.status !== 'pending';
   const acceptedSpans = spans.filter((s) => s.decision === 'accepted');
+  const hasOwnVersion = editedText !== undefined;
+  const canSend = hasOwnVersion || acceptedSpans.length > 0;
   const pendingNameMatches = spans.filter(
     (s) =>
       s.decision === 'pending' && (s.source === 'exact-name' || s.kind === 'name'),
@@ -147,15 +150,13 @@ export function ReviewPane({
               </button>
             )}
 
-            <button
-              type="button"
-              className={`btn ${previewBlackout ? 'btn-toggle-active' : 'btn-secondary'}`}
-              onClick={onTogglePreview}
-              aria-pressed={previewBlackout}
-            >
-              {previewBlackout ? 'Back to my notes' : 'Preview █████'}
-              <kbd className="btn-kbd">p</kbd>
-            </button>
+            {!readOnly && !isEditingText && (
+              <button type="button" className="btn btn-secondary" onClick={onStartEditText}>
+                <Pencil /> {hasOwnVersion ? 'Keep editing' : 'Edit the text'}
+                <kbd className="btn-kbd">w</kbd>
+              </button>
+            )}
+
           </div>
 
           {!readOnly && (
@@ -174,16 +175,20 @@ export function ReviewPane({
                 type="button"
                 className="btn btn-approve"
                 onClick={onApprove}
-                disabled={isSubmitting || acceptedSpans.length === 0}
+                disabled={isSubmitting || !canSend}
                 title={
-                  acceptedSpans.length === 0
-                    ? 'Black out at least one thing first, or press All clear'
-                    : `Send the reference to Apply with ${acceptedSpans.length} ${acceptedSpans.length === 1 ? 'change' : 'changes'}`
+                  !canSend
+                    ? 'Black out at least one thing first, edit the text, or press All clear'
+                    : hasOwnVersion
+                      ? 'Send your version of the reference to Apply'
+                      : `Send the reference to Apply with ${acceptedSpans.length} blacked out`
                 }
               >
                 {isSubmitting
                   ? 'Sending…'
-                  : `Send to Apply (${acceptedSpans.length})`}
+                  : hasOwnVersion
+                    ? 'Send my version to Apply'
+                    : `Send to Apply (${acceptedSpans.length})`}
               </button>
             </div>
           )}
@@ -200,18 +205,28 @@ export function ReviewPane({
 
       <div className="review-workspace">
         <div className="review-text-col">
+          {!readOnly && (isEditingText || hasOwnVersion) ? (
+            <ReferenceEditor
+              text={editedText ?? ''}
+              applicantName={item.applicantName}
+              isEditing={isEditingText}
+              onChange={onChangeEditText}
+              onStartEditing={onStartEditText}
+              onDoneEditing={onDoneEditText}
+              onDiscard={onDiscardEditText}
+            />
+          ) : (
           <AnnotatedText
             originalText={item.originalText}
             spans={spans}
             selectedSpanId={selectedSpanId}
-            previewBlackout={previewBlackout}
             readOnly={readOnly}
             pendingSelection={pendingSelection}
             onSelectSpan={onSelectSpan}
             onSelectionChange={onSelectionChange}
             onAddSelectionSpan={onAddSelectionSpan}
-            onRewriteSelection={onRewriteSelection}
           />
+          )}
         </div>
 
         <div className="review-inspector-col">
@@ -220,7 +235,6 @@ export function ReviewPane({
             spans={spans}
             selectedSpanId={selectedSpanId}
             editingSpanId={editingSpanId}
-            rewritingSpanId={rewritingSpanId}
             readOnly={readOnly}
             onSelectSpan={onSelectSpan}
             onSetDecision={onSetDecision}
@@ -228,9 +242,6 @@ export function ReviewPane({
             onCancelEdit={onCancelEdit}
             onSaveEdit={onSaveEdit}
             onDeleteSpan={onDeleteSpan}
-            onStartRewrite={onStartRewrite}
-            onCancelRewrite={onCancelRewrite}
-            onSaveRewrite={onSaveRewrite}
           />
         </div>
       </div>
@@ -246,13 +257,10 @@ export function ReviewPane({
           <kbd>r</kbd> keep
         </span>
         <span>
-          <kbd>w</kbd> rewrite in your words
+          <kbd>w</kbd> edit the text yourself
         </span>
         <span>
           <kbd>e</kbd> edit, or black out a selection
-        </span>
-        <span>
-          <kbd>p</kbd> preview
         </span>
         <span>
           <kbd>[</kbd> <kbd>]</kbd> previous and next reference
