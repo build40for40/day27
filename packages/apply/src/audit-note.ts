@@ -6,6 +6,8 @@ export type AuditNoteStatus = 'approved' | 'clear';
 
 export interface AuditNoteMetadata {
   taskId: number;
+  /** The referee's submission id, when the text came from `recommendations[]`. */
+  recommendationId?: number;
   questionId: string;
   taskUpdatedAt: string;
   status: AuditNoteStatus;
@@ -55,6 +57,9 @@ function isValidMetadata(value: unknown): value is AuditNoteMetadata {
   return (
     typeof obj.taskId === 'number' &&
     Number.isFinite(obj.taskId) &&
+    (obj.recommendationId === undefined ||
+      (typeof obj.recommendationId === 'number' &&
+        Number.isFinite(obj.recommendationId))) &&
     typeof obj.questionId === 'string' &&
     typeof obj.taskUpdatedAt === 'string' &&
     (obj.status === 'approved' || obj.status === 'clear') &&
@@ -129,13 +134,16 @@ export function parseAuditNote(content: string): ParsedAuditNote | null {
 
 /**
  * Returns true if the application's notes already contain a Day 27 audit note
- * for `(taskId, questionId)` whose `taskUpdatedAt` is at least as recent as `taskUpdatedAt`.
+ * for `(taskId, questionId, recommendationId)` whose `taskUpdatedAt` is at least as
+ * recent as `taskUpdatedAt`. Both referees share one task id, so the
+ * recommendation id tells them apart.
  */
 export function isTaskAlreadyChecked(
   notes: readonly Pick<ApplyNote, 'content'>[],
   taskId: number,
   questionId: string,
   taskUpdatedAt?: string,
+  recommendationId?: number,
 ): boolean {
   const matching = notes
     .map((n) => parseAuditNote(n.content))
@@ -143,7 +151,8 @@ export function isTaskAlreadyChecked(
       (parsed): parsed is ParsedAuditNote =>
         parsed !== null &&
         parsed.metadata.taskId === taskId &&
-        parsed.metadata.questionId === questionId,
+        parsed.metadata.questionId === questionId &&
+        parsed.metadata.recommendationId === recommendationId,
     );
 
   if (matching.length === 0) {

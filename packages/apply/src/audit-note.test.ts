@@ -68,4 +68,21 @@ describe('audit note helpers', () => {
     expect(isTaskAlreadyChecked(notes, 123, 'q2', '2026-12-08T12:00:00Z')).toBe(false);
     expect(isTaskAlreadyChecked(notes, 999, 'q1', '2026-12-08T12:00:00Z')).toBe(false);
   });
+
+  it('tells the two referees on one task apart by recommendation id', () => {
+    const notes = [
+      {
+        content: formatAuditNote({
+          metadata: { ...sampleMetadata, recommendationId: 41 },
+          summary: 'Done',
+          originalText: 'First referee.',
+        }),
+      },
+    ];
+    const at = sampleMetadata.taskUpdatedAt;
+    expect(isTaskAlreadyChecked(notes, 123, 'q1', at, 41)).toBe(true);
+    expect(isTaskAlreadyChecked(notes, 123, 'q1', at, 42)).toBe(false);
+    expect(isTaskAlreadyChecked(notes, 123, 'q1', at)).toBe(false);
+    expect(parseAuditNote(notes[0]!.content)?.metadata.recommendationId).toBe(41);
+  });
 });

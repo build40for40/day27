@@ -35,6 +35,7 @@ export {
   type ApplyApplicationProgramRef,
   type ApplyNote,
   type ApplyProgram,
+  type ApplyRecommendation,
   type ApplyRecommender,
   type ApplyTask,
   type ApplyTaskFile,

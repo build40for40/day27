@@ -7,6 +7,7 @@ import {
   createModelFromEnv,
   type ResolvedModel,
 } from '@day27/checker';
+import { DEFAULT_REFERENCE_FIELD_IDS } from './extract.js';
 import type { ServerConfig } from './types.js';
 
 export const DEFAULT_HOST = '127.0.0.1';
@@ -34,6 +35,17 @@ export function findRepoRoot(startDir: string = CURRENT_DIR): string {
     }
     dir = parent;
   }
+}
+
+export function parseListEnv(
+  value: string | undefined,
+  fallback: readonly string[],
+): readonly string[] {
+  const items = (value ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  return items.length > 0 ? items : fallback;
 }
 
 export function parseBooleanEnv(value: string | undefined): boolean {
@@ -93,6 +105,10 @@ export function loadServerConfig(
   );
   const programName =
     env.SURVEY_MONKEY_PROGRAM_NAME?.trim() || DEFAULT_PROGRAM_NAME;
+  const referenceFieldIds = parseListEnv(
+    env.SURVEY_MONKEY_REFERENCE_FIELD_IDS,
+    DEFAULT_REFERENCE_FIELD_IDS,
+  );
   const defaultAdminName =
     env.REVIEWER_ADMIN_NAME?.trim() || DEFAULT_ADMIN_NAME;
   const resolvedModel = resolveCheckerModel(env, mockMode);
@@ -105,6 +121,7 @@ export function loadServerConfig(
     port,
     mockMode,
     programName,
+    referenceFieldIds,
     defaultAdminName,
     resolvedModel,
     scanConcurrency,

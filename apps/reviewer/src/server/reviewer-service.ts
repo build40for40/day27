@@ -1,7 +1,5 @@
 import { readFile } from 'node:fs/promises';
 import {
-  ApplyTaskStatus,
-  ApplyTaskType,
   createApplyClient,
   formatAuditNote,
   getApplicantId,
@@ -23,9 +21,8 @@ import {
 import {
   buildPatchedTaskData,
   extractApplicantFromUser,
+  extractCompletedReferences,
   extractInlineApplicantName,
-  extractRefereeName,
-  extractTaskTextAnswers,
   formatPersonName,
   type TaskAnswerShape,
 } from './extract.js';
@@ -69,6 +66,7 @@ export interface ApplyClientLike {
 }
 
 interface StoredReviewItem extends ReviewItem {
+  recommendationId?: number;
   answerShape: TaskAnswerShape;
   rawTaskData?: Record<string, unknown> | null;
   programId?: number;
@@ -80,6 +78,7 @@ interface PendingCheckCandidate {
   applicationId: number;
   applicationRef?: string;
   taskId: number;
+  recommendationId?: number;
   questionId: string;
   taskUpdatedAt: string;
   applicantFirstName: string;
@@ -359,6 +358,9 @@ export class ReviewerService {
                 ? { applicationRef: candidate.applicationRef }
                 : {}),
               taskId: candidate.taskId,
+              ...(candidate.recommendationId !== undefined
+                ? { recommendationId: candidate.recommendationId }
+                : {}),
               questionId: candidate.questionId,
               taskUpdatedAt: candidate.taskUpdatedAt,
               applicantName: candidate.applicantName,
@@ -469,13 +471,12 @@ export class ReviewerService {
 
     for (const app of applications) {
       const tasks = await client.listApplicationTasks(app.id);
-      const completedRecommendations = tasks.filter(
-        (task) =>
-          task.type === ApplyTaskType.RECOMMENDATION &&
-          task.status === ApplyTaskStatus.COMPLETED,
+      const references = extractCompletedReferences(
+        tasks,
+        this.config.referenceFieldIds,
       );
 
-      if (completedRecommendations.length === 0) {
+      if (references.length === 0) {
         continue;
       }
 
@@ -501,49 +502,49 @@ export class ReviewerService {
         return applicantInfo;
       };
 
-      for (const task of completedRecommendations) {
-        const answers = extractTaskTextAnswers(task.data);
-        const taskUpdatedAt =
-          task.updated_at ?? task.completed_at ?? task.created_at ?? '';
-        const refereeName = extractRefereeName(task);
-
-        for (const answer of answers) {
-          if (
-            isTaskAlreadyChecked(
-              notes,
-              task.id,
-              answer.questionId,
-              taskUpdatedAt || undefined,
-            )
-          ) {
-            this.scanStatus.skipped += 1;
-            continue;
-          }
-
-          const applicant = await resolveApplicant();
-          const id = `${app.id}:${task.id}:${answer.questionId}`;
-          candidates.push({
-            id,
-            applicationId: app.id,
-            applicationRef: app.reference_id,
-            taskId: task.id,
-            questionId: answer.questionId,
-            taskUpdatedAt,
-            applicantFirstName: applicant.firstName,
-            applicantLastName: applicant.lastName,
-            applicantName: formatPersonName(
-              applicant.firstName,
-              applicant.lastName,
-              `Applicant #${getApplicantId(app)}`,
-            ),
-            refereeName,
-            text: answer.text,
-            answerShape: answer.shape,
-            rawTaskData: task.data,
-            programId: program.id,
-            programName: program.name,
-          });
+      for (const ref of references) {
+        if (
+          isTaskAlreadyChecked(
+            notes,
+            ref.taskId,
+            ref.questionId,
+            ref.updatedAt || undefined,
+            ref.recommendationId,
+          )
+        ) {
+          this.scanStatus.skipped += 1;
+          continue;
         }
+
+        const applicant = await resolveApplicant();
+        const id =
+          ref.recommendationId !== undefined
+            ? `${app.id}:${ref.taskId}:${ref.recommendationId}:${ref.questionId}`
+            : `${app.id}:${ref.taskId}:${ref.questionId}`;
+        candidates.push({
+          id,
+          applicationId: app.id,
+          applicationRef: app.reference_id,
+          taskId: ref.taskId,
+          ...(ref.recommendationId !== undefined
+            ? { recommendationId: ref.recommendationId }
+            : {}),
+          questionId: ref.questionId,
+          taskUpdatedAt: ref.updatedAt,
+          applicantFirstName: applicant.firstName,
+          applicantLastName: applicant.lastName,
+          applicantName: formatPersonName(
+            applicant.firstName,
+            applicant.lastName,
+            `Applicant #${getApplicantId(app)}`,
+          ),
+          refereeName: ref.refereeName,
+          text: ref.text,
+          answerShape: ref.shape,
+          rawTaskData: ref.rawData,
+          programId: program.id,
+          programName: program.name,
+        });
       }
     }
 
@@ -568,6 +569,9 @@ export class ReviewerService {
     const noteContent = formatAuditNote({
       metadata: {
         taskId: item.taskId,
+        ...(item.recommendationId !== undefined
+          ? { recommendationId: item.recommendationId }
+          : {}),
         questionId: item.questionId,
         taskUpdatedAt: item.taskUpdatedAt,
         status: 'approved',
@@ -579,12 +583,20 @@ export class ReviewerService {
       originalText: item.originalText,
     });
 
-    const patchedData = buildPatchedTaskData(
-      item.rawTaskData,
-      item.questionId,
-      redactedText,
-      item.answerShape,
-    );
+    // A referee's answers live in `recommendations[]`, not the task's own
+    // `data`, and no documented call writes there. Send only the reference
+    // field so a wrong guess can't copy the referee's other answers onto the
+    // task. Whether Apply applies this to the referee's answer is still
+    // unproven: test it on the Test program before relying on it.
+    const patchedData =
+      item.recommendationId !== undefined
+        ? { [item.questionId]: redactedText }
+        : buildPatchedTaskData(
+            item.rawTaskData,
+            item.questionId,
+            redactedText,
+            item.answerShape,
+          );
 
     let noteId: number | string | undefined;
 
@@ -629,7 +641,8 @@ export class ReviewerService {
     for (const stored of this.items.values()) {
       if (
         stored.applicationId === item.applicationId &&
-        stored.taskId === item.taskId
+        stored.taskId === item.taskId &&
+        stored.recommendationId === item.recommendationId
       ) {
         stored.rawTaskData = patchedData;
       }
@@ -674,6 +687,9 @@ export class ReviewerService {
     const noteContent = formatAuditNote({
       metadata: {
         taskId: item.taskId,
+        ...(item.recommendationId !== undefined
+          ? { recommendationId: item.recommendationId }
+          : {}),
         questionId: item.questionId,
         taskUpdatedAt: item.taskUpdatedAt,
         status: 'clear',
