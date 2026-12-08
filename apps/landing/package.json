@@ -1,0 +1,15 @@
+{
+  "name": "landing",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The day27 landing page.",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm wrangler dev",
+    "deploy": "pnpm wrangler deploy",
+    "wrangler": "env -u CLOUDFLARE_API_KEY -u CLOUDFLARE_EMAIL wrangler --profile 40for40"
+  },
+  "devDependencies": {
+    "wrangler": "^4.158.0"
+  }
+}

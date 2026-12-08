@@ -1,0 +1,12 @@
+{
+  "name": "day27",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.6.0",
+  "scripts": {
+    "dev": "pnpm --filter landing dev",
+    "deploy": "pnpm --filter landing run deploy"
+  }
+}

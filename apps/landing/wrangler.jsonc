@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "day27",
+  "account_id": "9b4d3e616e55585a0ae844f424717b43",
+  "compatibility_date": "2026-11-04",
+  "assets": {
+    "directory": "./public"
+  },
+  "routes": [
+    { "pattern": "build40for40.com/day27", "zone_name": "build40for40.com" },
+    { "pattern": "build40for40.com/day27/*", "zone_name": "build40for40.com" }
+  ],
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": { "enabled": true }
+}

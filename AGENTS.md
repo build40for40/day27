@@ -1,7 +1,90 @@
-# AGENTS.md
+# Day 27
+
+Day 27 of 40 for 40, built live on Twitch on Tuesday 8 December 2026. Work is tracked on the Superthread `day27` board.
+
+- **Form factor:** TBC.
+- **Live at:** https://build40for40.com/day27/.
+- **Licence:** MIT (`LICENSE`).
+
+Shared 40 for 40 context, services and rules live in `../AGENTS.md`.
+
+## Layout
+
+A pnpm workspace, so the day can add artifacts without restructuring.
+
+- `apps/landing`: the landing page. Plain HTML in `public/day27/`, served as static assets by a Cloudflare Worker named `day27`. The folder is named after the URL path so the files match it.
+- `apps/`, `workers/` and `packages/`: where the day's other apps, Workers and shared code go.
+
+`pnpm-workspace.yaml` lists the packages, the only lockfile is the root `pnpm-lock.yaml`, and the pnpm version is pinned in the root `package.json`. Run `pnpm install` from the root and `pnpm --filter <package> add <dep>` to add a dependency. Never npm or yarn, and never a `package-lock.json`. A new dependency with an install script needs an entry under `allowBuilds` in `pnpm-workspace.yaml`.
+
+## Commands
+
+- `pnpm dev`: the landing page at http://localhost:8787/day27/.
+- `pnpm run deploy`: deploy the landing page as the `40for40` wrangler profile. CI does this on every push to `main`.
+- Run wrangler as `pnpm --filter landing wrangler <args>`, never `npx wrangler`.
+
+## CI and CD
+
+`.github/workflows/ci.yml` runs on every PR and every push to `main`. PRs get a preview link in a comment once the Worker exists, which is after the first deploy. Pushes to `main` deploy the landing page. Deploys use the `CLOUDFLARE_API_TOKEN` organisation secret.
+
+## The problem
+
+A university PhD application pipeline (~1,000+ applications per year, ~1,600 already this year before the deadline) built on SurveyMonkey Apply is not reliably anonymized before reaching three independent academic reviewers. Transcripts (typed tables of marks), personal essays (pasted text), and references all need to be free of personal data to avoid reviewer bias. The main bottleneck is references: despite instructions telling referees to anonymize and use gender-neutral wording, roughly 150 of 1,600 applications are expected to contain applicant names or gendered language, and fixing them currently requires manual CSV exports, a Copilot check, visual false-positive filtering, mail merges, and one-by-one reopening or editing inside SurveyMonkey Apply.
 
 ## Target program
 
-The SurveyMonkey Apply program we are working on is:
+The SurveyMonkey Apply program we're solving for today is **UELA 27-28 UCL EPSRC Doctoral Landscape Award - Application portal**.
 
-**UELA 27-28 UCL EPSRC Doctoral Landscape Award - Application portal**
+## What we're building
+
+TBC. Exploring a SurveyMonkey Apply API integration paired with an automated AI anonymization check (possibly using Mistral or a swappable inference API) so admins can catch and resolve unanonymized references without leaving SurveyMonkey Apply or relying on a single person's manual workflow.
+
+## From the brief and plan
+
+Context from Superthread page 207 (`Day 27 - plan & brief`):
+
+### Context and current systems
+
+- **Scale:** ~1,000 applications in a typical year; ~1,600 already this year ahead of the deadline. Three funders run different programs, with one program receiving the bulk of applications.
+- **Review process:** Anonymized applications go to three academics who judge independently. Data does not need to be anonymized at the start or end of the process; admins benefit from knowing who submitted what.
+- **Platform:** Recently adopted SurveyMonkey Apply across teams and programs (replacing a fragile patchwork including R scripts maintained by someone who left). Admins use its dashboard and academic reviewers have logins to review directly in Apply. Other programs use a custom web page with no back-end access or manually redact PDFs.
+- **Current anonymization workflow:**
+  - Admin exports dated CSVs from Apply (containing application IDs, text, and recommendations).
+  - A Copilot prompt checks references for applicant names and surnames, followed by a visual pass to drop false positives (e.g. words containing a surname).
+  - Flagged references (~115 in the last pass) go onto a warnings sheet for a Power Automate flow that emails referees asking them to resubmit.
+  - Only references are checked today; the application form avoids asking for names (though nothing enforces it), transcripts are typed marks tables for relevant modules, and essays are pasted as plain text.
+
+### Pain points
+
+- **Manual fixes:** Candidates cannot edit references. Once submitted, the admin must manually reopen the application or edit references one by one in Apply.
+- **Single point of failure:** The administrator is away during the final week before the deadline and nobody else knows the workflow.
+- **Deadline pressure and fairness:** Last-minute emails leave little time to fix references and risk penalizing applicants for a referee's mistake. Panels vary, and some weigh references heavily, where names and gender can bias reviewers.
+- **Platform gaps:** SurveyMonkey Apply has no built-in text scanning (only flags and logic gates) and no clear review status to mark references as checked or move applications between stages.
+
+### Ideas and alternatives discussed
+
+- **Stay inside SurveyMonkey Apply:** Strongly preferred over the older offline route (exporting, post-processing with Python, generating PDFs, and sharing via SharePoint), because reviewers already work in Apply and it reduces load on one person.
+- **Automated AI anonymization:** Detect names and gendered language automatically, optionally giving the referee or candidate a window to review changes before submission, or sending candidates a soft notification (e.g. error count) without exposing what the referee wrote.
+- **Admin review view:** A simple interface flagging problem references with clear actions (e.g. green/red buttons to approve a fix or email the referee).
+
+### Tooling and data constraints
+
+- **Models and compliance:** The organization has an approved Copilot (usable for sensitive data after a risk assessment). Some team members prefer Mistral (GDPR-friendly and university-oriented, though not yet used by the team). A swappable, model-agnostic inference API was suggested.
+- **Data sensitivity:** Relatively low; references mostly describe lab experience and skills.
+- **Platform lock-in:** The team is unlikely to leave SurveyMonkey Apply for bureaucratic and training reasons.
+
+### Open questions
+
+- Does the organization's SurveyMonkey Apply plan include API access, and who generates credentials?
+- Is it acceptable to rewrite/anonymize references automatically, or only to flag them and ask referees to resubmit? How important is looping in referees or candidates?
+- How should checked status and stage transitions be represented inside Apply?
+- Has the risk assessment for Mistral (or Copilot) been signed off?
+
+### Next steps
+
+- Research the SurveyMonkey Apply API: done. See [`docs/surveymonkey-apply-api.md`](docs/surveymonkey-apply-api.md), also on Superthread page 209 (`Day 27 - SurveyMonkey Apply API research`). In short: the API reads referee answers and writes fixes back (rewrite the reference, reopen the stage, set a custom-field status, add a private note). There are no webhooks, and the official spec is https://smapply.org/api/openapi.yaml.
+- Prototype pulling data via the API and running an AI anonymization check, possibly with Mistral.
+
+## Decided
+
+Don't record architecture, design or tech choices here until the team has made them.
