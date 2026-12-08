@@ -8,7 +8,10 @@ interface ReferenceRailProps {
   filter: FilterTab;
   workingSpansByItem: Record<string, WorkingSpan[]>;
   isLoading: boolean;
-  /** Pending references with something to send. */
+  /** References with marks nobody has decided on yet. */
+  blackOutAllCount: number;
+  onBlackOutAll: () => void;
+  /** References that are fully decided and ready to send. */
   sendAllCount: number;
   sendAllProgress: { done: number; total: number } | null;
   onSendAll: () => void;
@@ -36,6 +39,8 @@ export function ReferenceRail({
   filter,
   workingSpansByItem,
   isLoading,
+  blackOutAllCount,
+  onBlackOutAll,
   sendAllCount,
   sendAllProgress,
   onSendAll,
@@ -99,10 +104,11 @@ export function ReferenceRail({
         ) : isConfirmingSendAll ? (
           <div className="send-all send-all-confirm" role="alertdialog" aria-label="Send all to Apply">
             <p>
-              I'll black out everything you haven't kept in {sendAllCount}{' '}
-              {sendAllCount === 1 ? 'reference' : 'references'} and send{' '}
-              {sendAllCount === 1 ? 'it' : 'them all'} to Apply. Anything you rewrote goes in
-              your words, and each original lands in a private note.
+              I'll send {sendAllCount} {sendAllCount === 1 ? 'reference' : 'references'} to
+              Apply exactly as you see {sendAllCount === 1 ? 'it' : 'them'} now. Reviewers
+              will read these versions, and each original lands in a private note.
+              {blackOutAllCount > 0 &&
+                ` ${blackOutAllCount} with marks still to decide stay in To look at.`}
             </p>
             <div className="send-all-actions">
               <button
@@ -126,14 +132,28 @@ export function ReferenceRail({
             </div>
           </div>
         ) : (
-          sendAllCount > 0 && (
-            <button
-              type="button"
-              className="btn btn-primary send-all-button"
-              onClick={() => setIsConfirmingSendAll(true)}
-            >
-              Black out all and send ({sendAllCount})
-            </button>
+          (blackOutAllCount > 0 || sendAllCount > 0) && (
+            <div className="bulk-actions">
+              {blackOutAllCount > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-primary send-all-button"
+                  onClick={onBlackOutAll}
+                  title="Black out every mark you haven't decided on. Nothing is sent"
+                >
+                  Black out all ({blackOutAllCount})
+                </button>
+              )}
+              {sendAllCount > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-outline send-all-button"
+                  onClick={() => setIsConfirmingSendAll(true)}
+                >
+                  Send {sendAllCount} to Apply…
+                </button>
+              )}
+            </div>
           )
         )}
       </div>

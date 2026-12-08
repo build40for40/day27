@@ -93,7 +93,6 @@ export function App() {
     Record<string, WorkingSpan[]>
   >({});
   const [selectedSpanId, setSelectedSpanId] = useState<string | null>(null);
-  const [editingSpanId, setEditingSpanId] = useState<string | null>(null);
   // The admin's own version of a whole reference, written in the editor
   const [editedTextByItem, setEditedTextByItem] = useState<Record<string, string>>({});
   const [isEditingText, setIsEditingText] = useState(false);
@@ -191,7 +190,6 @@ export function App() {
         setWorkingSpansByItem({});
         setSelectedItemId(null);
         setSelectedSpanId(null);
-        setEditingSpanId(null);
         setPendingSelection(null);
         setScanStatus(IDLE_SCAN_STATUS);
         prevScanStateRef.current = 'idle';
@@ -326,7 +324,6 @@ export function App() {
 
   // Reset per-item transient UI state when switching items
   useEffect(() => {
-    setEditingSpanId(null);
     setIsEditingText(false);
     setPendingSelection(null);
     if (selectedItem) {
@@ -428,7 +425,6 @@ export function App() {
         ? prev
         : { ...prev, [itemId]: applyBlackouts(selectedItem.originalText, currentSpans) },
     );
-    setEditingSpanId(null);
     setPendingSelection(null);
     setIsEditingText(true);
   }, [selectedItem, currentSpans]);
@@ -477,32 +473,9 @@ export function App() {
     );
   }, [currentSpans, updateCurrentSpans, pushToast]);
 
-  const handleSaveEdit = useCallback(
-    (
-      spanId: string,
-      updates: { start: number; end: number; text: string; kind: SpanKind; reason: string },
-    ) => {
-      updateCurrentSpans((spans) =>
-        spans.map((s) =>
-          s.id === spanId
-            ? {
-                ...s,
-                ...updates,
-                decision: 'accepted',
-              }
-            : s,
-        ),
-      );
-      setEditingSpanId(null);
-      setSelectedSpanId(spanId);
-    },
-    [updateCurrentSpans],
-  );
-
   const handleDeleteSpan = useCallback(
     (spanId: string) => {
       updateCurrentSpans((spans) => spans.filter((s) => s.id !== spanId));
-      setEditingSpanId((prev) => (prev === spanId ? null : prev));
       setSelectedSpanId((prev) => (prev === spanId ? null : prev));
     },
     [updateCurrentSpans],
@@ -582,7 +555,6 @@ export function App() {
           : item,
       );
       setItems(updatedItems);
-      setEditingSpanId(null);
       setIsEditingText(false);
 
       pushToast(
@@ -608,16 +580,54 @@ export function App() {
     advanceToNextPending,
   ]);
 
-  const sendAllCandidates = useMemo(
+  // References with marks nobody has decided on yet
+  const blackOutAllCandidates = useMemo(
     () =>
       items.filter(
         (item) =>
           item.status === 'pending' &&
-          (editedTextByItem[item.id] !== undefined ||
-            (workingSpansByItem[item.id] ?? toWorkingSpans(item)).some(
-              (s) => s.decision !== 'rejected',
-            )),
+          editedTextByItem[item.id] === undefined &&
+          (workingSpansByItem[item.id] ?? toWorkingSpans(item)).some(
+            (s) => s.decision === 'pending',
+          ),
       ),
+    [items, workingSpansByItem, editedTextByItem],
+  );
+
+  // Black out every undecided mark everywhere. Nothing is sent.
+  const handleBlackOutAll = useCallback(() => {
+    let markCount = 0;
+    const next: Record<string, WorkingSpan[]> = {};
+    for (const item of blackOutAllCandidates) {
+      next[item.id] = (workingSpansByItem[item.id] ?? toWorkingSpans(item)).map((s) => {
+        if (s.decision !== 'pending') return s;
+        markCount += 1;
+        return { ...s, decision: 'accepted' as const };
+      });
+    }
+    if (markCount === 0) return;
+    setWorkingSpansByItem((prev) => ({ ...prev, ...next }));
+    const refs = blackOutAllCandidates.length;
+    pushToast(
+      'info',
+      `Blacked out ${markCount} ${markCount === 1 ? 'mark' : 'marks'} in ${refs} ${refs === 1 ? 'reference' : 'references'}`,
+      "Nothing's gone to Apply yet. Have a look, then send.",
+    );
+  }, [blackOutAllCandidates, workingSpansByItem, pushToast]);
+
+  // Ready to send: the admin wrote their own version, or every mark is decided
+  // and at least one is blacked out
+  const sendAllCandidates = useMemo(
+    () =>
+      items.filter((item) => {
+        if (item.status !== 'pending') return false;
+        if (editedTextByItem[item.id] !== undefined) return true;
+        const spans = workingSpansByItem[item.id] ?? toWorkingSpans(item);
+        return (
+          spans.some((s) => s.decision === 'accepted') &&
+          !spans.some((s) => s.decision === 'pending')
+        );
+      }),
     [items, workingSpansByItem, editedTextByItem],
   );
 
@@ -628,7 +638,6 @@ export function App() {
     }
 
     setSendAllProgress({ done: 0, total: queue.length });
-    setEditingSpanId(null);
     setIsEditingText(false);
 
     const sentIds = new Set<string>();
@@ -637,9 +646,9 @@ export function App() {
 
     // One at a time, so Apply isn't hit with 150 writes at once
     for (const [index, item] of queue.entries()) {
-      const spans = (workingSpansByItem[item.id] ?? toWorkingSpans(item))
-        .filter((s) => s.decision !== 'rejected')
-        .map((s) => ({ ...s, decision: 'accepted' as const }));
+      const spans = (workingSpansByItem[item.id] ?? toWorkingSpans(item)).filter(
+        (s) => s.decision === 'accepted',
+      );
       try {
         const editedText = editedTextByItem[item.id];
         await approveReference(item.id, {
@@ -655,7 +664,7 @@ export function App() {
           ...prev,
           [item.id]: sortSpans([
             ...spans,
-            ...(prev[item.id] ?? []).filter((s) => s.decision === 'rejected'),
+            ...(prev[item.id] ?? []).filter((s) => s.decision !== 'accepted'),
           ]),
         }));
       } catch (err) {
@@ -700,7 +709,6 @@ export function App() {
           : item,
       );
       setItems(updatedItems);
-      setEditingSpanId(null);
       setIsEditingText(false);
 
       pushToast(
@@ -730,8 +738,6 @@ export function App() {
         if (isEditingText) {
           // Escape closes the editor; the admin's version is kept
           setIsEditingText(false);
-        } else if (editingSpanId) {
-          setEditingSpanId(null);
         } else if (pendingSelection) {
           window.getSelection()?.removeAllRanges();
           setPendingSelection(null);
@@ -806,7 +812,7 @@ export function App() {
         return;
       }
 
-      // Edit selected span, or turn active text selection into a custom span
+      // Black out the active text selection
       if (e.key === 'e') {
         e.preventDefault();
         if (pendingSelection) {
@@ -823,11 +829,8 @@ export function App() {
           };
           updateCurrentSpans((spans) => [...spans, newSpan]);
           setSelectedSpanId(id);
-          setEditingSpanId(id);
           setPendingSelection(null);
           window.getSelection()?.removeAllRanges();
-        } else if (selectedSpanId) {
-          setEditingSpanId(selectedSpanId);
         }
       }
     };
@@ -840,7 +843,6 @@ export function App() {
     selectedItem,
     currentSpans,
     selectedSpanId,
-    editingSpanId,
     isEditingText,
     pendingSelection,
     handleSetDecision,
@@ -874,6 +876,8 @@ export function App() {
           filter={filter}
           workingSpansByItem={workingSpansByItem}
           isLoading={isLoadingRefs}
+          blackOutAllCount={blackOutAllCandidates.length}
+          onBlackOutAll={handleBlackOutAll}
           sendAllCount={sendAllCandidates.length}
           sendAllProgress={sendAllProgress}
           onSendAll={() => void handleSendAll()}
@@ -885,7 +889,6 @@ export function App() {
           item={selectedItem}
           spans={currentSpans}
           selectedSpanId={selectedSpanId}
-          editingSpanId={editingSpanId}
           editedText={selectedItem ? editedTextByItem[selectedItem.id] : undefined}
           isEditingText={isEditingText}
           isSubmitting={isSubmitting || sendAllProgress !== null}
@@ -893,9 +896,6 @@ export function App() {
           onSelectSpan={setSelectedSpanId}
           onSetDecision={handleSetDecision}
           onAcceptAllNameMatches={handleAcceptAllNameMatches}
-          onStartEdit={(id) => setEditingSpanId(id)}
-          onCancelEdit={() => setEditingSpanId(null)}
-          onSaveEdit={handleSaveEdit}
           onDeleteSpan={handleDeleteSpan}
           onSelectionChange={setPendingSelection}
           onAddSelectionSpan={handleAddSelectionSpan}

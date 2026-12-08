@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ReviewItem, SpanDecision, SpanKind, WorkingSpan } from '../types';
 import { AnnotatedText, type TextSelectionRange } from './AnnotatedText';
 import { Pencil } from './Pencil';
@@ -10,7 +11,6 @@ interface ReviewPaneProps {
   item: ReviewItem | null;
   spans: WorkingSpan[];
   selectedSpanId: string | null;
-  editingSpanId: string | null;
   /** The admin's own version of the whole reference, if they've written one. */
   editedText: string | undefined;
   isEditingText: boolean;
@@ -19,12 +19,6 @@ interface ReviewPaneProps {
   onSelectSpan: (spanId: string) => void;
   onSetDecision: (spanId: string, decision: SpanDecision) => void;
   onAcceptAllNameMatches: () => void;
-  onStartEdit: (spanId: string) => void;
-  onCancelEdit: () => void;
-  onSaveEdit: (
-    spanId: string,
-    updates: { start: number; end: number; text: string; kind: SpanKind; reason: string },
-  ) => void;
   onDeleteSpan: (spanId: string) => void;
   onSelectionChange: (selection: TextSelectionRange | null) => void;
   onAddSelectionSpan: (selection: TextSelectionRange, kind: SpanKind) => void;
@@ -56,7 +50,6 @@ export function ReviewPane({
   item,
   spans,
   selectedSpanId,
-  editingSpanId,
   editedText,
   isEditingText,
   isSubmitting,
@@ -64,9 +57,6 @@ export function ReviewPane({
   onSelectSpan,
   onSetDecision,
   onAcceptAllNameMatches,
-  onStartEdit,
-  onCancelEdit,
-  onSaveEdit,
   onDeleteSpan,
   onSelectionChange,
   onAddSelectionSpan,
@@ -77,6 +67,8 @@ export function ReviewPane({
   onApprove,
   onSkip,
 }: ReviewPaneProps) {
+  const [notesOpen, setNotesOpen] = useState(true);
+
   if (!item) {
     return (
       <main className="review-pane review-pane-empty">
@@ -203,7 +195,7 @@ export function ReviewPane({
         </div>
       )}
 
-      <div className="review-workspace">
+      <div className={`review-workspace ${notesOpen ? '' : 'review-workspace-notes-hidden'}`}>
         <div className="review-text-col">
           {!readOnly && (isEditingText || hasOwnVersion) ? (
             <ReferenceEditor
@@ -231,16 +223,13 @@ export function ReviewPane({
 
         <div className="review-inspector-col">
           <SpanInspector
-            originalText={item.originalText}
             spans={spans}
             selectedSpanId={selectedSpanId}
-            editingSpanId={editingSpanId}
             readOnly={readOnly}
+            isOpen={notesOpen}
+            onToggleOpen={() => setNotesOpen((open) => !open)}
             onSelectSpan={onSelectSpan}
             onSetDecision={onSetDecision}
-            onStartEdit={onStartEdit}
-            onCancelEdit={onCancelEdit}
-            onSaveEdit={onSaveEdit}
             onDeleteSpan={onDeleteSpan}
           />
         </div>
@@ -260,7 +249,7 @@ export function ReviewPane({
           <kbd>w</kbd> edit the text yourself
         </span>
         <span>
-          <kbd>e</kbd> edit, or black out a selection
+          <kbd>e</kbd> black out a selection
         </span>
         <span>
           <kbd>[</kbd> <kbd>]</kbd> previous and next reference
