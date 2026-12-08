@@ -18,6 +18,7 @@ interface TopBarProps {
   onSelectProgram: (program: ProgramOption) => void;
   onRefreshPrograms: () => void;
   onStartScan: () => void;
+  showNotesToggle: boolean;
   notesOpen: boolean;
   notesPendingCount: number;
   onToggleNotes: () => void;
@@ -57,6 +58,7 @@ export function TopBar({
   onSelectProgram,
   onRefreshPrograms,
   onStartScan,
+  showNotesToggle,
   notesOpen,
   notesPendingCount,
   onToggleNotes,
@@ -169,23 +171,25 @@ export function TopBar({
             </button>
           )}
 
-          <button
-            type="button"
-            className={`icon-btn notes-toggle ${notesOpen ? 'is-on' : ''}`}
-            onClick={onToggleNotes}
-            aria-pressed={notesOpen}
-            aria-label={notesOpen ? "Hide Clara's notes" : "Show Clara's notes"}
-            title={notesOpen ? "Hide Clara's notes" : "Show Clara's notes"}
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="3" y="4.5" width="18" height="15" rx="3" stroke="currentColor" strokeWidth="1.6" />
-              <path d="M15 4.5v15" stroke="currentColor" strokeWidth="1.6" />
-              {notesOpen && <path d="M15 4.5h3a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-3z" fill="currentColor" />}
-            </svg>
-            {!notesOpen && notesPendingCount > 0 && (
-              <span className="notes-toggle-count">{notesPendingCount}</span>
-            )}
-          </button>
+          {showNotesToggle && (
+            <button
+              type="button"
+              className={`icon-btn notes-toggle ${notesOpen ? 'is-on' : ''}`}
+              onClick={onToggleNotes}
+              aria-pressed={notesOpen}
+              aria-label={notesOpen ? "Hide Clara's notes" : "Show Clara's notes"}
+              title={notesOpen ? "Hide Clara's notes" : "Show Clara's notes"}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="4.5" width="18" height="15" rx="3" stroke="currentColor" strokeWidth="1.6" />
+                <path d="M15 4.5v15" stroke="currentColor" strokeWidth="1.6" />
+                {notesOpen && <path d="M15 4.5h3a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-3z" fill="currentColor" />}
+              </svg>
+              {!notesOpen && notesPendingCount > 0 && (
+                <span className="notes-toggle-count">{notesPendingCount}</span>
+              )}
+            </button>
+          )}
         </div>
       </div>
 

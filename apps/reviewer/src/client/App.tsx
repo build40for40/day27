@@ -968,79 +968,85 @@ export function App() {
     handleUndo,
   ]);
 
+  const showNotesSidebar = notesOpen && selectedItem !== null;
+
   return (
-    <div className="app-shell">
-      <TopBar
-        health={health}
-        healthError={healthError}
-        programs={programs}
-        isLoadingPrograms={isLoadingPrograms}
-        isSwitchingProgram={isSwitchingProgram}
-        scanStatus={scanStatus}
-        isStartingScan={isStartingScan}
-        isStoppingScan={isStoppingScan}
-        onSelectProgram={(program) => void handleSelectProgram(program)}
-        onRefreshPrograms={() => void loadPrograms(true)}
-        onStartScan={() => void handleStartScan(false)}
-        onResumeScan={() => void handleStartScan(true)}
-        onStopScan={() => void handleStopScan()}
-        notesOpen={notesOpen}
-        notesPendingCount={currentSpans.filter((s) => s.decision === 'pending').length}
-        onToggleNotes={() => setNotesOpen((open) => !open)}
-      />
-
-      <div className={`app-body ${notesOpen && selectedItem ? 'app-body-notes' : ''}`}>
-        <ReferenceRail
-          items={items}
-          filteredItems={filteredItems}
-          selectedId={selectedItemId}
-          filter={filter}
-          workingSpansByItem={workingSpansByItem}
-          isLoading={isLoadingRefs}
-          blackOutAllCount={blackOutAllCandidates.length}
-          onBlackOutAll={handleBlackOutAll}
-          sendAllCount={sendAllCandidates.length}
-          sendAllProgress={sendAllProgress}
-          onSendAll={() => void handleSendAll()}
-          onSelectFilter={setFilter}
-          onSelectItem={setSelectedItemId}
+    <div className={`app-shell ${showNotesSidebar ? 'app-shell-notes' : ''}`}>
+      <div className="app-main">
+        <TopBar
+          health={health}
+          healthError={healthError}
+          programs={programs}
+          isLoadingPrograms={isLoadingPrograms}
+          isSwitchingProgram={isSwitchingProgram}
+          scanStatus={scanStatus}
+          isStartingScan={isStartingScan}
+          isStoppingScan={isStoppingScan}
+          onSelectProgram={(program) => void handleSelectProgram(program)}
+          onRefreshPrograms={() => void loadPrograms(true)}
+          onStartScan={() => void handleStartScan(false)}
+          onResumeScan={() => void handleStartScan(true)}
+          onStopScan={() => void handleStopScan()}
+          showNotesToggle={!showNotesSidebar && selectedItem !== null}
+          notesOpen={notesOpen}
+          notesPendingCount={currentSpans.filter((s) => s.decision === 'pending').length}
+          onToggleNotes={() => setNotesOpen((open) => !open)}
         />
 
-        <ReviewPane
-          item={selectedItem}
-          spans={currentSpans}
-          selectedSpanId={selectedSpanId}
-          editedText={selectedItem ? editedTextByItem[selectedItem.id] : undefined}
-          isEditingText={isEditingText}
-          isSubmitting={isSubmitting || sendAllProgress !== null}
-          isRefreshing={isRefreshingApp}
-          pendingSelection={pendingSelection}
-          onSelectSpan={setSelectedSpanId}
-          onToggleSpan={handleToggleSpan}
-          onAcceptAllSuggestions={handleAcceptAllSuggestions}
-          onSelectionChange={setPendingSelection}
-          onAddSelectionSpan={handleAddSelectionSpan}
-          onStartEditText={handleStartEditText}
-          onChangeEditText={handleChangeEditText}
-          onDoneEditText={() => setIsEditingText(false)}
-          onDiscardEditText={handleDiscardEditText}
-          onApprove={() => void handleApprove()}
-          onSkip={() => void handleSkip()}
-          onRefreshApplication={() => void handleRefreshApplication()}
-          onReopen={() => void handleReopen()}
-        />
+        <div className="app-body">
+          <ReferenceRail
+            items={items}
+            filteredItems={filteredItems}
+            selectedId={selectedItemId}
+            filter={filter}
+            workingSpansByItem={workingSpansByItem}
+            isLoading={isLoadingRefs}
+            blackOutAllCount={blackOutAllCandidates.length}
+            onBlackOutAll={handleBlackOutAll}
+            sendAllCount={sendAllCandidates.length}
+            sendAllProgress={sendAllProgress}
+            onSendAll={() => void handleSendAll()}
+            onSelectFilter={setFilter}
+            onSelectItem={setSelectedItemId}
+          />
 
-        {notesOpen && selectedItem && (
-          <SpanInspector
+          <ReviewPane
+            item={selectedItem}
             spans={currentSpans}
             selectedSpanId={selectedSpanId}
-            readOnly={selectedItem.status !== 'pending'}
+            editedText={selectedItem ? editedTextByItem[selectedItem.id] : undefined}
+            isEditingText={isEditingText}
+            isSubmitting={isSubmitting || sendAllProgress !== null}
+            isRefreshing={isRefreshingApp}
+            pendingSelection={pendingSelection}
             onSelectSpan={setSelectedSpanId}
-            onSetDecision={handleSetDecision}
-            onDeleteSpan={handleDeleteSpan}
+            onToggleSpan={handleToggleSpan}
+            onAcceptAllSuggestions={handleAcceptAllSuggestions}
+            onSelectionChange={setPendingSelection}
+            onAddSelectionSpan={handleAddSelectionSpan}
+            onStartEditText={handleStartEditText}
+            onChangeEditText={handleChangeEditText}
+            onDoneEditText={() => setIsEditingText(false)}
+            onDiscardEditText={handleDiscardEditText}
+            onApprove={() => void handleApprove()}
+            onSkip={() => void handleSkip()}
+            onRefreshApplication={() => void handleRefreshApplication()}
+            onReopen={() => void handleReopen()}
           />
-        )}
+        </div>
       </div>
+
+      {showNotesSidebar && (
+        <SpanInspector
+          spans={currentSpans}
+          selectedSpanId={selectedSpanId}
+          readOnly={selectedItem.status !== 'pending'}
+          onSelectSpan={setSelectedSpanId}
+          onSetDecision={handleSetDecision}
+          onDeleteSpan={handleDeleteSpan}
+          onClose={() => setNotesOpen(false)}
+        />
+      )}
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>

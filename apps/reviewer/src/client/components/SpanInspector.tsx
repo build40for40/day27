@@ -7,6 +7,7 @@ interface SpanInspectorProps {
   onSelectSpan: (spanId: string) => void;
   onSetDecision: (spanId: string, decision: SpanDecision) => void;
   onDeleteSpan: (spanId: string) => void;
+  onClose: () => void;
 }
 
 /** Clara's notes: the inspector on the right edge, one row per mark. */
@@ -17,6 +18,7 @@ export function SpanInspector({
   onSelectSpan,
   onSetDecision,
   onDeleteSpan,
+  onClose,
 }: SpanInspectorProps) {
   const acceptedCount = spans.filter((s) => s.decision === 'accepted').length;
   const rejectedCount = spans.filter((s) => s.decision === 'rejected').length;
@@ -26,6 +28,20 @@ export function SpanInspector({
     <aside className="inspector" aria-label="Clara's notes">
       <div className="inspector-header">
         <h3 className="inspector-title">Clara's notes</h3>
+        <button
+          type="button"
+          className="icon-btn notes-toggle is-on"
+          onClick={onClose}
+          aria-pressed={true}
+          aria-label="Hide Clara's notes"
+          title="Hide Clara's notes"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="4.5" width="18" height="15" rx="3" stroke="currentColor" strokeWidth="1.6" />
+            <path d="M15 4.5v15" stroke="currentColor" strokeWidth="1.6" />
+            <path d="M15 4.5h3a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-3z" fill="currentColor" />
+          </svg>
+        </button>
       </div>
       <div className="inspector-counts">
         {pendingCount > 0 && (
