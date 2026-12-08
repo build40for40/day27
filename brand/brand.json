@@ -18,18 +18,18 @@
 
   "idea": {
     "metaphor": "The sharp-eyed editor",
-    "summary": "Clara is a brilliant copy editor with a monocle who reads every reference before the panel does. Clara writes in clay in the margin, the admin decides in ink. Warm paper, a serif with personality and handmade marks, so an AI tool feels made by humans. It's about clarity, not policing: nobody did anything wrong, Clara just helps the reviewers see the work clearly.",
+    "summary": "Clara is a brilliant copy editor with a monocle who reads every reference before the panel does. Clara writes in clay in the margin, the admin decides in fern. Warm paper, a serif with personality and handmade marks, so an AI tool feels made by humans. It's about clarity, not policing: nobody did anything wrong, Clara just helps the reviewers see the work clearly.",
     "never": [
       "A scolding red pen: no red crosses, error banners or 'violation' language. Referees did nothing wrong and admins are never told off",
       "A UCL lookalike: no UCL purples, portico, crest or banner (Elizabeth's call, so nobody nitpicks where we got UCL's brand wrong)",
-      "A copy of Granola: take its warmth, never its green, logo or illustrations",
+      "A copy of Granola: take its warmth, never its lime green, logo or illustrations",
       "Pure white or pure black"
     ]
   },
 
   "principles": {
     "items": [
-      "Clara writes in clay, you write in ink: everything Clara suggests is clay, everything the admin has decided is ink. You can always tell the AI's thinking from a decision",
+      "Clara writes in clay, you decide in fern: everything Clara suggests is clay, everything the admin decides (buttons, done tags, the selected reference) is Fern. The blackout bar itself stays Ink, because that's what reviewers will see",
       "Show the thinking: every suggestion carries a one-line margin note saying why (applicant's name, a pronoun about the applicant). Insider, never a black box",
       "The reference is a manuscript: reference text is set in the serif at reading size, with room in the margin. The interface around it stays quiet",
       "Texture lives on the frame, never behind the words: paper grain and big faded letterforms on the welcome, empty and all-clear screens only",
@@ -46,7 +46,7 @@
         { "name": "Linen", "hex": "#E2D6C3", "use": "Cards on Bisque, selected rows, big faded letterforms. Never under Clay or Driftwood text" }
       ],
       "anchor": [
-        { "name": "Ink", "hex": "#2B211C", "use": "Body text, headings, primary buttons, the blackout bar itself, the monocle mark. Replaces black. Anything the admin has decided" },
+        { "name": "Ink", "hex": "#2B211C", "use": "Body text, headings, the blackout bar itself, the monocle mark. Replaces black" },
         { "name": "Walnut", "hex": "#5A4A40", "use": "Secondary text, icons, input borders, button hover" },
         { "name": "Driftwood", "hex": "#6E5F54", "use": "Muted text: timestamps, counts, hints. On Oat paper or Bisque only" },
         { "name": "Stone", "hex": "#CFC3B2", "use": "Hairlines and dividers only. Never text, never an input border" }
@@ -55,23 +55,32 @@
         { "name": "Clay", "hex": "#A8482A", "use": "Clara's colour: the wavy underline under a suggested blackout, Clara's name in the wordmark, the count of things to look at. One or two touches per screen" },
         { "name": "Kiln", "hex": "#8F3B21", "use": "Clay for text: margin notes, Clara's lines, links, and any text on Slip" },
         { "name": "Slip", "hex": "#F3D5C4", "use": "The soft wash behind a suggested blackout, and the focus glow. Never a big area" }
+      ],
+      "decision": [
+        { "name": "Fern", "hex": "#2F5D46", "use": "The admin's colour: primary buttons, the selected reference's edge, the reading progress bar, the 'done' toast edge. Anything you decide or press to move on" },
+        { "name": "Fern deep", "hex": "#24493A", "use": "Fern hover, and Fern for text on Sage" },
+        { "name": "Sage", "hex": "#DCE8D2", "use": "Done tags (Blacked out, All clear) and decided counts" },
+        { "name": "Meadow", "hex": "#E5E6D4", "use": "The reference list's background: 45% Sage mixed into Bisque" },
+        { "name": "Marigold", "hex": "#F2C14E", "use": "Counts of things waiting for you ('17 to look at', '2 to decide'), always with Ink text. A highlighter, never a warning. One or two per screen" }
       ]
     },
     "never": [
       "#FFFFFF and #000000",
-      "Clay or Kiln on a button: buttons are Ink, because the admin decides",
-      "Red, green or amber status colours: suggestions are clay, decisions are ink, done is a calm ink tick",
+      "Clay or Kiln on a button: buttons are Fern, because the admin decides",
+      "Traffic lights: no red for errors, no amber for warnings. Fern means 'you decided', never 'pass'; Marigold means 'waiting for you', never 'careful'",
+      "Marigold text, or any text on Marigold but Ink",
+      "Lime or mint greens (that's Granola's)",
       "Any purple or UCL blue",
       "Clay text on Linen (4.0:1) or Driftwood text on Linen (4.3:1)"
     ],
-    "proportions": { "base": 80, "anchor": 16, "accent": 4 },
+    "proportions": { "base": 72, "anchor": 14, "decision": 10, "accent": 4 },
     "contrast": {
       "pairs": [
         { "text": "Ink", "on": "Oat paper", "ratio": "14.0:1", "passes": "AAA" },
         { "text": "Ink", "on": "Bisque", "ratio": "12.5:1", "passes": "AAA" },
         { "text": "Ink", "on": "Linen", "ratio": "11.0:1", "passes": "AAA" },
         { "text": "Ink", "on": "Slip", "ratio": "11.3:1", "passes": "AAA" },
-        { "text": "Oat paper", "on": "Ink", "ratio": "14.0:1", "passes": "AAA (primary button)" },
+        { "text": "Oat paper", "on": "Ink", "ratio": "14.0:1", "passes": "AAA (preview banner)" },
         { "text": "Oat paper", "on": "Walnut", "ratio": "7.5:1", "passes": "AAA (button hover)" },
         { "text": "Walnut", "on": "Oat paper", "ratio": "7.5:1", "passes": "AAA" },
         { "text": "Walnut", "on": "Bisque", "ratio": "6.7:1", "passes": "AA" },
@@ -82,7 +91,14 @@
         { "text": "Kiln", "on": "Oat paper", "ratio": "6.6:1", "passes": "AA" },
         { "text": "Kiln", "on": "Bisque", "ratio": "5.9:1", "passes": "AA" },
         { "text": "Kiln", "on": "Slip", "ratio": "5.4:1", "passes": "AA" },
-        { "text": "Oat paper", "on": "Kiln", "ratio": "6.6:1", "passes": "AA (rare: Clara's badge)" }
+        { "text": "Oat paper", "on": "Kiln", "ratio": "6.6:1", "passes": "AA (rare: Clara's badge)" },
+        { "text": "Oat paper", "on": "Fern", "ratio": "6.7:1", "passes": "AA (primary button)" },
+        { "text": "Oat paper", "on": "Fern deep", "ratio": "8.9:1", "passes": "AAA (button hover)" },
+        { "text": "Fern", "on": "Oat paper", "ratio": "6.7:1", "passes": "AA" },
+        { "text": "Fern deep", "on": "Sage", "ratio": "7.9:1", "passes": "AAA (done tags)" },
+        { "text": "Ink", "on": "Marigold", "ratio": "9.4:1", "passes": "AAA (counts)" },
+        { "text": "Driftwood", "on": "Meadow", "ratio": "4.8:1", "passes": "AA (list meta)" },
+        { "text": "Walnut", "on": "Meadow", "ratio": "6.7:1", "passes": "AA" }
       ]
     }
   },
@@ -115,6 +131,7 @@
     "rules": [
       "No photos of people, ever: the whole point is not knowing who someone is",
       "Paper, not pixels: a light paper grain on frame screens (welcome, empty, all clear), never behind reference text",
+      "Colour on the frame: soft overlapping blobs of Sage, Marigold and Slip over the paper grain, on welcome, empty and all-clear screens only",
       "Big faded letterforms: oversized Fraunces glyphs in Linen on Bisque bands, like type sitting on an editor's desk",
       "Hand-drawn marks in one weight: the monocle, circled counts and wavy underlines look drawn with a pen, in Ink or Clay only",
       "The monocle is the mark: a slightly imperfect circle with a short chain, the lens washed in Slip. It glints when Clara finds something"
@@ -128,7 +145,7 @@
   "components": {
     "shapes": "Pills for buttons, tags and key chips. 14px corners for cards, panels and inputs. Blackout bars have 2px corners and a slightly rough edge, like a marker stroke.",
     "items": [
-      { "name": "Primary button", "spec": "48px tall, full pill, Instrument Sans 16 Semibold, Ink with Oat paper text. Hover Walnut, pressed nudges down 1px, focus a 3px Slip ring outside a 1px Ink ring, disabled Linen with Driftwood text" },
+      { "name": "Primary button", "spec": "48px tall, full pill, Instrument Sans 16 Semibold, Fern with Oat paper text. Hover Fern deep, pressed nudges down 1px, focus a 3px Slip ring outside a 1px Ink ring, disabled Linen with Driftwood text" },
       { "name": "Secondary button", "spec": "48px tall, full pill, Oat paper with a 1.5px Walnut border and Ink text. Hover fills Bisque" },
       { "name": "Key chip", "spec": "24px tall pill, Bisque, Instrument Sans 13 Medium in Ink, a 2px Linen bottom edge like a real key. Sits inside buttons: 'Black it out  A'" },
       { "name": "Suggested blackout", "spec": "The words stay readable on a Slip wash with a hand-drawn wavy Clay underline. A margin note in Kiln says why. This is Clara's suggestion, not a decision yet" },
@@ -136,9 +153,9 @@
       { "name": "Kept word", "spec": "A rejected suggestion goes back to plain Ink text with a faint dotted Stone underline, so you can see Clara looked and you said no" },
       { "name": "Margin note", "spec": "Instrument Sans 14 Medium in Kiln, in the right margin on desktop beside its line, inline under the paragraph on phones. Starts with the kind: 'Name', 'Pronoun about the applicant'" },
       { "name": "Input", "spec": "48px tall, 14px corners, Oat paper fill, 1.5px Walnut border, label above in Instrument Sans 13 Medium. Focus as the primary button" },
-      { "name": "Tag", "spec": "28px pill, Bisque with Walnut text, Instrument Sans 13 Medium. Counts in a tag use Clay only when something needs looking at" },
+      { "name": "Tag", "spec": "28px pill, Instrument Sans 13 Medium. Waiting on a decision: Slip with Kiln. Done (Blacked out, All clear): Sage with Fern deep. Counts of things waiting for you: Marigold with Ink" },
       { "name": "Icon", "spec": "20px line icons, 1.75px stroke, round ends, Walnut. Lucide is fine" },
-      { "name": "Reference card (list)", "spec": "Bisque panel, 14px corners, no shadow. Application id in Fraunces 18, a Clay count of suggestions, Driftwood 'Updated 14:02 (UK)'. Selected card is Linen with a 2px Ink left edge" }
+      { "name": "Reference card (list)", "spec": "On the Meadow list, 14px corners, no shadow. Application id in Fraunces 18, a Clay count of suggestions, Driftwood 'Updated 14:02 (UK)'. Selected card is Linen with a 3px Fern left edge" }
     ]
   },
 
@@ -181,7 +198,7 @@
 
   "audiences": {
     "views": [
-      { "view": "Admins (the only people who see Clara)", "notes": "One view, dense but calm. Keyboard first. Clara's suggestions in clay, decisions in ink" },
+      { "view": "Admins (the only people who see Clara)", "notes": "One view, dense but calm. Keyboard first. Clara's suggestions in clay, decisions in fern" },
       { "view": "Academic reviewers (never see Clara)", "notes": "They only see the clean reference inside SurveyMonkey Apply, with blackouts as █████. Clara's private note on each application is admin-only" }
     ]
   },

@@ -1,5 +1,5 @@
 /* Clara, "Margin Notes" direction. Colours, type and spacing come from brand/tokens.css.
-   Clara writes in clay, you write in ink: suggestions are Slip and Clay, decisions are Ink. */
+   Clara writes in clay, you decide in fern: suggestions are Slip and Clay, decisions are Fern. The blackout bar stays Ink. */
 
 *,
 *::before,
@@ -229,7 +229,7 @@ kbd {
 
 .progress-fill {
   height: 100%;
-  background: var(--ink);
+  background: var(--primary);
   border-radius: var(--radius-pill);
   transition: width 200ms ease;
 }
@@ -306,8 +306,8 @@ kbd {
 .btn-approve,
 .btn-toggle-active,
 .btn-accept-active {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--primary);
+  border-color: var(--primary);
   color: var(--oat-paper);
 }
 
@@ -315,8 +315,8 @@ kbd {
 .btn-approve:hover:not(:disabled),
 .btn-toggle-active:hover:not(:disabled),
 .btn-accept-active:hover:not(:disabled) {
-  background: var(--walnut);
-  border-color: var(--walnut);
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
 }
 
 .btn-secondary,
@@ -374,7 +374,7 @@ kbd {
 .rail {
   display: flex;
   flex-direction: column;
-  background: var(--bisque);
+  background: var(--bg-list);
   min-height: 0;
 }
 
@@ -460,7 +460,7 @@ kbd {
 .rail-item-active,
 .rail-item-active:hover {
   background: var(--linen);
-  box-shadow: inset 2px 0 0 var(--ink);
+  box-shadow: inset 3px 0 0 var(--primary);
 }
 
 .rail-item-top {
@@ -491,8 +491,8 @@ kbd {
 }
 
 .span-count-approved {
-  background: var(--ink);
-  color: var(--oat-paper);
+  background: var(--done-wash);
+  color: var(--done-text);
 }
 
 .span-count-cleared {
@@ -539,17 +539,17 @@ kbd {
 }
 
 .status-pill-approved {
-  background: var(--ink);
-  color: var(--oat-paper);
+  background: var(--done-wash);
+  color: var(--done-text);
 }
 
 .status-pill-cleared {
-  background: var(--bisque);
-  color: var(--walnut);
+  background: var(--done-wash);
+  color: var(--done-text);
 }
 
 .rail-item .status-pill-cleared {
-  background: var(--oat-paper);
+  background: var(--done-wash);
 }
 
 .rail-footer {
@@ -584,7 +584,11 @@ kbd {
   width: 100%;
   padding: var(--space-7) var(--space-6);
   background-color: var(--bisque);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.17 0 0 0 0 0.13 0 0 0 0 0.11 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Colour on the frame: Sage, Marigold and Slip blobs under the paper grain */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.17 0 0 0 0 0.13 0 0 0 0 0.11 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(150px 130px at 6% 14%, color-mix(in srgb, var(--sage) 85%, transparent) 98%, transparent),
+    radial-gradient(90px 90px at 94% 22%, color-mix(in srgb, var(--marigold) 55%, transparent) 98%, transparent),
+    radial-gradient(130px 110px at 20% 108%, color-mix(in srgb, var(--slip) 90%, transparent) 98%, transparent);
   border-radius: var(--radius-card);
 }
 
@@ -665,7 +669,7 @@ kbd {
   border-radius: var(--radius-card);
   background: var(--bisque);
   color: var(--ink);
-  box-shadow: inset 2px 0 0 var(--ink);
+  box-shadow: inset 3px 0 0 var(--primary);
   font: var(--text-body);
 }
 
@@ -879,13 +883,13 @@ kbd {
 }
 
 .count-chip-accepted {
-  background: var(--ink);
-  color: var(--oat-paper);
+  background: var(--done-wash);
+  color: var(--done-text);
 }
 
 .count-chip-pending {
-  background: var(--slip);
-  color: var(--kiln);
+  background: var(--waiting);
+  color: var(--ink);
 }
 
 .count-chip-rejected {
@@ -931,7 +935,7 @@ kbd {
 }
 
 .span-card-accepted {
-  box-shadow: inset 2px 0 0 var(--ink);
+  box-shadow: inset 3px 0 0 var(--primary);
 }
 
 .span-card-rejected {
@@ -976,8 +980,8 @@ kbd {
 }
 
 .decision-tag-accepted {
-  background: var(--ink);
-  color: var(--oat-paper);
+  background: var(--done-wash);
+  color: var(--done-text);
 }
 
 .decision-tag-rejected {
@@ -1128,7 +1132,7 @@ kbd {
 }
 
 .toast-success {
-  box-shadow: inset 3px 0 0 var(--ink), 0 6px 20px rgba(43, 33, 28, 0.12);
+  box-shadow: inset 3px 0 0 var(--primary), 0 6px 20px rgba(43, 33, 28, 0.12);
 }
 
 .toast-error {
