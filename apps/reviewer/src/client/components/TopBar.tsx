@@ -93,7 +93,6 @@ export function TopBar({
               <ClaraMark size={34} />
               <h1 className="brand-title">Clara</h1>
             </div>
-            <span className="brand-tagline">Read the work, not the person</span>
             {health ? (
               <div className="badge-row" aria-label="Environment status">
                 {health.mode !== 'live' && (

@@ -113,10 +113,6 @@ kbd {
   color: var(--ink);
 }
 
-.brand-tagline {
-  font: var(--text-note);
-  color: var(--text-muted);
-}
 
 .badge-row {
   display: flex;
@@ -1262,10 +1258,6 @@ kbd {
 
   .topbar {
     padding: var(--space-3) var(--space-4);
-  }
-
-  .brand-tagline {
-    display: none;
   }
 
   .admin-input {
