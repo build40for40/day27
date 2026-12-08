@@ -16,12 +16,35 @@ export interface ReviewItem {
   status: ReviewStatus;
 }
 
+export interface ProgramOption {
+  id: number;
+  name: string;
+}
+
+export interface ProgramsResponse {
+  programs: ProgramOption[];
+  selectedProgramName: string;
+  selectedProgramId?: number;
+}
+
+export interface SelectProgramRequestBody {
+  programId?: number;
+  programName: string;
+}
+
+export interface SelectProgramResponse {
+  ok: true;
+  programName: string;
+  programId?: number;
+}
+
 export interface HealthResponse {
   ok: true;
   mode: 'live' | 'mock';
   provider: string;
   model: string;
   programName: string;
+  programId?: number;
 }
 
 export interface ScanStartResponse {
