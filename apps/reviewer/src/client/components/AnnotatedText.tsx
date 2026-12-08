@@ -160,10 +160,10 @@ export function AnnotatedText({
       <div className="text-card text-card-preview">
         <div className="preview-banner">
           <span>
-            <strong>Blackout preview:</strong>{' '}
+            <strong>What the reviewers will see.</strong>{' '}
             {acceptedCount === 0
-              ? 'No spans accepted yet — text is unchanged.'
-              : `${acceptedCount} accepted ${acceptedCount === 1 ? 'span' : 'spans'} replaced with █████. Everything else is verbatim.`}
+              ? "Nothing's blacked out yet, so the text is unchanged."
+              : `${acceptedCount} blacked out as █████. Everything else is exactly as the referee wrote it.`}
           </span>
         </div>
         <div className="reference-body reference-body-preview" aria-label="Blacked-out preview">
@@ -186,26 +186,26 @@ export function AnnotatedText({
       <div className="legend-bar" aria-label="Highlight legend">
         <span className="legend-item">
           <span className="legend-swatch legend-swatch-exact" />
-          Exact name
+          Name match
         </span>
         <span className="legend-item">
           <span className="legend-swatch legend-swatch-ai-name" />
-          AI name
+          Clara: name
         </span>
         <span className="legend-item">
           <span className="legend-swatch legend-swatch-ai-gendered" />
-          AI gendered
+          Clara: gendered word
         </span>
         <span className="legend-item">
           <span className="legend-swatch legend-swatch-accepted" />
-          Accepted
+          Blacked out
         </span>
         <span className="legend-item">
           <span className="legend-swatch legend-swatch-rejected" />
-          Rejected
+          Kept
         </span>
         {!readOnly && (
-          <span className="legend-tip">Select any text to add a custom blackout</span>
+          <span className="legend-tip">Select any text to black it out yourself</span>
         )}
       </div>
 
@@ -223,14 +223,14 @@ export function AnnotatedText({
               className="btn btn-xs btn-primary"
               onClick={() => onAddSelectionSpan(pendingSelection, 'name')}
             >
-              + Black out (Name)
+              Black out as a name
             </button>
             <button
               type="button"
               className="btn btn-xs btn-secondary"
               onClick={() => onAddSelectionSpan(pendingSelection, 'gendered')}
             >
-              + Black out (Gendered)
+              Black out as a gendered word
             </button>
             <button
               type="button"
@@ -273,7 +273,7 @@ export function AnnotatedText({
               tabIndex={0}
               role="button"
               aria-pressed={isSelected}
-              title={`${span.source} · ${span.kind} · ${span.decision} — ${span.reason}`}
+              title={span.reason}
               className={getSpanClassNames(span, isSelected)}
               onClick={(e) => {
                 // Only select span if user didn't drag-select text across it

@@ -183,6 +183,12 @@ importers:
       '@day27/checker':
         specifier: workspace:*
         version: link:../../packages/checker
+      '@fontsource-variable/fraunces':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/instrument-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
       dotenv:
         specifier: ^16.5.0
         version: 16.6.1
@@ -750,6 +756,12 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource-variable/fraunces@5.3.1':
+    resolution: {integrity: sha512-/OitBdfr1lVvUPNyR/AYqc0qhzcA0woIXa+aaVj07oXBr9eTvKa7L9S9tpLTgW/9s6Ye6sZ9f+wSlmLGhGZO3g==}
+
+  '@fontsource/instrument-sans@5.3.1':
+    resolution: {integrity: sha512-7hsh0pFGn3jEAUkN5cxGUurdRQiUr/6RTdDbLMVpSk7Xj5gNnp2U81cwghtlzsb7cUJhZB5/ahVDzJhthaZcvg==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2092,6 +2104,10 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
+  '@fontsource-variable/fraunces@5.3.1': {}
+
+  '@fontsource/instrument-sans@5.3.1': {}
+
   '@img/colour@1.1.0': {}
 
   '@img/sharp-darwin-arm64@0.35.5':
@@ -2399,7 +2415,7 @@ snapshots:
       chai: 5.3.3
       tinyrainbow: 2.0.0
 
-  '@vitest/mocker@3.2.7(vite@6.4.6(@types/node@22.20.7))':
+  '@vitest/mocker@3.2.7(vite@6.4.6(@types/node@22.20.7)(tsx@4.23.15))':
     dependencies:
       '@vitest/spy': 3.2.7
       estree-walker: 3.0.3
@@ -2929,7 +2945,7 @@ snapshots:
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/expect': 3.2.7
-      '@vitest/mocker': 3.2.7(vite@6.4.6(@types/node@22.20.7))
+      '@vitest/mocker': 3.2.7(vite@6.4.6(@types/node@22.20.7)(tsx@4.23.15))
       '@vitest/pretty-format': 3.2.7
       '@vitest/runner': 3.2.7
       '@vitest/snapshot': 3.2.7

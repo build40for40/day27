@@ -13,11 +13,17 @@ interface ReferenceRailProps {
 }
 
 const FILTER_TABS: Array<{ id: FilterTab; label: string }> = [
-  { id: 'pending', label: 'Pending' },
-  { id: 'approved', label: 'Approved' },
-  { id: 'cleared', label: 'Cleared' },
+  { id: 'pending', label: 'To look at' },
+  { id: 'approved', label: 'Blacked out' },
+  { id: 'cleared', label: 'All clear' },
   { id: 'all', label: 'All' },
 ];
+
+export const STATUS_LABELS: Record<ReviewItem['status'], string> = {
+  pending: 'To look at',
+  approved: 'Blacked out',
+  cleared: 'All clear',
+};
 
 export function ReferenceRail({
   items,
@@ -67,12 +73,12 @@ export function ReferenceRail({
 
       <div className="rail-list" role="listbox" aria-label="References list">
         {isLoading && items.length === 0 ? (
-          <div className="rail-empty">Loading references...</div>
+          <div className="rail-empty">Fetching references…</div>
         ) : filteredItems.length === 0 ? (
           <div className="rail-empty">
             {items.length === 0
-              ? 'No flagged references yet. Click "Scan References" to check applications.'
-              : `No ${filter} references.`}
+              ? "Nothing here yet. Press Read references and I'll go through Apply."
+              : 'Nothing in this pile.'}
           </div>
         ) : (
           filteredItems.map((item) => {
@@ -106,14 +112,14 @@ export function ReferenceRail({
                     }`}
                   >
                     {item.status === 'pending' && acceptedCount > 0
-                      ? `${acceptedCount}/${spanTotal}`
-                      : `${spanTotal} ${spanTotal === 1 ? 'span' : 'spans'}`}
+                      ? `${acceptedCount} of ${spanTotal}`
+                      : `${spanTotal} ${spanTotal === 1 ? 'mark' : 'marks'}`}
                   </span>
                 </div>
                 <div className="rail-item-meta">
                   <span className="rail-item-ref">{refLabel}</span>
                   <span className={`status-pill status-pill-${item.status}`}>
-                    {item.status}
+                    {STATUS_LABELS[item.status]}
                   </span>
                 </div>
                 {item.refereeName && (

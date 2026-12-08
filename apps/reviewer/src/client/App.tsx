@@ -124,7 +124,7 @@ export function App() {
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to load references';
-      pushToast('error', 'Could not load references', msg);
+      pushToast('error', "I couldn't load the references", msg);
     } finally {
       setIsLoadingRefs(false);
     }
@@ -246,17 +246,17 @@ export function App() {
             await loadReferences();
             pushToast(
               'success',
-              'Scan complete',
-              `Scanned ${nextStatus.scanned} references: ${nextStatus.flagged} flagged, ${nextStatus.skipped} skipped.`,
+              'Done reading',
+              `I read ${nextStatus.scanned} references. ${nextStatus.flagged} need your eye, ${nextStatus.skipped} were already done.`,
             );
           } else if (nextStatus.state === 'error' && prevState === 'running') {
-            pushToast('error', 'Scan failed', nextStatus.error);
+            pushToast('error', "I couldn't finish reading", nextStatus.error);
           } else if (nextStatus.flagged > 0) {
             await loadReferences();
           }
         } catch (err) {
           const msg = err instanceof Error ? err.message : 'Polling failed';
-          pushToast('error', 'Lost connection during scan', msg);
+          pushToast('error', 'I lost touch with the app mid-read', msg);
         }
       })();
     }, 750);
@@ -335,15 +335,15 @@ export function App() {
         await loadReferences();
         pushToast(
           'success',
-          'Scan complete',
-          `Scanned ${nextStatus.scanned} references: ${nextStatus.flagged} flagged, ${nextStatus.skipped} skipped.`,
+          'Done reading',
+          `I read ${nextStatus.scanned} references. ${nextStatus.flagged} need your eye, ${nextStatus.skipped} were already done.`,
         );
       } else {
-        pushToast('info', 'Scan started', 'Checking references for names and gendered wording.');
+        pushToast('info', 'Reading now', 'Looking for names, and gendered words about the applicant.');
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to start scan';
-      pushToast('error', 'Could not start scan', msg);
+      pushToast('error', "I couldn't start reading", msg);
     } finally {
       setIsStartingScan(false);
     }
@@ -379,7 +379,7 @@ export function App() {
     );
     pushToast(
       'info',
-      `Accepted ${pendingNameCount} name ${pendingNameCount === 1 ? 'match' : 'matches'}`,
+      `Blacked out ${pendingNameCount} ${pendingNameCount === 1 ? 'name' : 'names'}`,
     );
   }, [currentSpans, updateCurrentSpans, pushToast]);
 
@@ -465,8 +465,8 @@ export function App() {
     if (accepted.length === 0) {
       pushToast(
         'info',
-        'No spans accepted',
-        'Accept at least one blackout span, or click "Mark Clear (no changes)".',
+        'Nothing to send yet',
+        'Black out at least one thing, or press All clear.',
       );
       return;
     }
@@ -498,15 +498,15 @@ export function App() {
 
       pushToast(
         'success',
-        `Approved & written back (${selectedItem.applicantName})`,
+        `Sent to Apply (${selectedItem.applicantName})`,
         res.noteId !== undefined
-          ? `${accepted.length} blackout(s) saved. Private audit note #${res.noteId} recorded.`
-          : `${accepted.length} blackout(s) saved to SurveyMonkey Apply.`,
+          ? `${accepted.length} blacked out. The original is in private note #${res.noteId}.`
+          : `${accepted.length} blacked out and saved in Apply.`,
       );
       advanceToNextPending(selectedItem.id, updatedItems);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Write-back failed';
-      pushToast('error', 'Approve & write-back failed', msg);
+      pushToast('error', "I couldn't send it to Apply", msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -541,15 +541,15 @@ export function App() {
 
       pushToast(
         'success',
-        `Marked clear (${selectedItem.applicantName})`,
+        `All clear (${selectedItem.applicantName})`,
         res.noteId !== undefined
-          ? `Zero changes written. Private audit note #${res.noteId} recorded.`
-          : 'Zero changes written; future scans will skip this reference.',
+          ? `Nothing changed. Private note #${res.noteId} saved.`
+          : "Nothing changed, and I'll skip it next time.",
       );
       advanceToNextPending(selectedItem.id, updatedItems);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not mark clear';
-      pushToast('error', 'Mark clear failed', msg);
+      pushToast('error', "I couldn't mark it all clear", msg);
     } finally {
       setIsSubmitting(false);
     }

@@ -104,20 +104,22 @@ export function SpanInspector({
   return (
     <section className="inspector" aria-label="Detected blackout spans">
       <div className="inspector-header">
-        <h3 className="inspector-title">Spans ({spans.length})</h3>
+        <h3 className="inspector-title">Clara's notes</h3>
         <div className="inspector-counts">
-          <span className="count-chip count-chip-accepted">{acceptedCount} accepted</span>
-          <span className="count-chip count-chip-pending">{pendingCount} pending</span>
+          {pendingCount > 0 && (
+            <span className="count-chip count-chip-pending">{pendingCount} to decide</span>
+          )}
+          <span className="count-chip count-chip-accepted">{acceptedCount} blacked out</span>
           {rejectedCount > 0 && (
-            <span className="count-chip count-chip-rejected">{rejectedCount} rejected</span>
+            <span className="count-chip count-chip-rejected">{rejectedCount} kept</span>
           )}
         </div>
       </div>
 
       {spans.length === 0 ? (
         <div className="inspector-empty">
-          No blackout spans flagged. Select any text in the reference to add one manually,
-          or click <strong>Mark Clear</strong>.
+          I didn't find anything to black out. Select any text to black it out yourself, or
+          press <strong>All clear</strong>.
         </div>
       ) : (
         <ul className="span-list">
@@ -137,14 +139,20 @@ export function SpanInspector({
                   <span className="span-index">#{index + 1}</span>
                   <span className={`source-tag source-tag-${span.source}`}>
                     {span.source === 'exact-name'
-                      ? 'Exact name'
+                      ? 'Name match'
                       : span.source === 'manual'
-                        ? 'Custom'
-                        : 'AI'}
+                        ? 'Yours'
+                        : 'Clara'}
                   </span>
-                  <span className={`kind-tag kind-tag-${span.kind}`}>{span.kind}</span>
+                  <span className={`kind-tag kind-tag-${span.kind}`}>
+                    {span.kind === 'name' ? 'name' : 'gendered word'}
+                  </span>
                   <span className={`decision-tag decision-tag-${span.decision}`}>
-                    {span.decision}
+                    {span.decision === 'accepted'
+                      ? 'Blacked out'
+                      : span.decision === 'rejected'
+                        ? 'Kept'
+                        : 'To decide'}
                   </span>
                 </div>
 
@@ -276,7 +284,7 @@ export function SpanInspector({
                           onSetDecision(span.id, 'accepted');
                         }}
                       >
-                        Accept <kbd>a</kbd>
+                        Black out <kbd>a</kbd>
                       </button>
                       <button
                         type="button"
@@ -288,7 +296,7 @@ export function SpanInspector({
                           onSetDecision(span.id, 'rejected');
                         }}
                       >
-                        Reject <kbd>r</kbd>
+                        Keep <kbd>r</kbd>
                       </button>
                       <button
                         type="button"

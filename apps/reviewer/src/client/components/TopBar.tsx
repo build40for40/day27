@@ -3,6 +3,7 @@ import type {
   ProgramOption,
   ScanStatusResponse,
 } from '../types';
+import { Monocle } from './Monocle';
 import { ProgramSelector } from './ProgramSelector';
 
 interface TopBarProps {
@@ -47,19 +48,21 @@ export function TopBar({
       <div className="topbar-row">
         <div className="topbar-brand">
           <div className="brand-title-group">
-            <h1 className="brand-title">Reference Anonymisation Reviewer</h1>
+            <div className="wordmark">
+              <Monocle size={30} />
+              <h1 className="brand-title">Clara</h1>
+            </div>
+            <span className="brand-tagline">Read the work, not the person</span>
             {health ? (
               <div className="badge-row" aria-label="Environment status">
-                <span
-                  className={`badge ${
-                    health.mode === 'live' ? 'badge-mode-live' : 'badge-mode-mock'
-                  }`}
-                >
-                  {health.mode === 'live' ? 'LIVE' : 'MOCK'}
-                </span>
-                <span className="badge badge-model" title="Active inference provider and model">
-                  {health.provider} / {health.model}
-                </span>
+                {health.mode !== 'live' && (
+                  <span
+                    className="badge badge-mode-mock"
+                    title="Practice mode: fake references from the fixtures, nothing is sent to Apply"
+                  >
+                    Practice mode
+                  </span>
+                )}
                 <ProgramSelector
                   programs={programs}
                   selectedProgramName={health.programName}
@@ -73,24 +76,24 @@ export function TopBar({
               </div>
             ) : healthError ? (
               <span className="badge badge-error" role="alert">
-                Server offline: {healthError}
+                I can't reach the app on this laptop: {healthError}
               </span>
             ) : (
-              <span className="badge badge-muted">Connecting...</span>
+              <span className="badge">Waking up…</span>
             )}
           </div>
         </div>
 
         <div className="topbar-controls">
           <label className="admin-field">
-            <span className="admin-label">Reviewer</span>
+            <span className="admin-label">Your name</span>
             <input
               type="text"
               className="admin-input"
               value={adminName}
               onChange={(e) => onAdminNameChange(e.target.value)}
-              placeholder="Admin name"
-              aria-label="Admin name for audit note"
+              placeholder="For the private note"
+              aria-label="Your name, for the private note"
             />
           </label>
 
@@ -100,7 +103,7 @@ export function TopBar({
             onClick={onStartScan}
             disabled={isScanning || Boolean(healthError)}
           >
-            {isScanning ? 'Scanning...' : 'Scan References'}
+            {isScanning ? 'Reading…' : 'Read references'}
           </button>
         </div>
       </div>
@@ -114,24 +117,24 @@ export function TopBar({
           <div className="scan-bar-meta">
             <span className="scan-bar-state">
               {scanStatus.state === 'running' || isStartingScan
-                ? 'Scanning references'
+                ? "I'm reading references"
                 : scanStatus.state === 'done'
-                  ? 'Scan complete'
-                  : 'Scan error'}
+                  ? 'Done reading'
+                  : "I couldn't finish reading"}
             </span>
             <span className="scan-bar-stats">
               <strong>
-                {scanStatus.scanned} / {scanStatus.total}
+                {scanStatus.scanned} of {scanStatus.total}
               </strong>{' '}
-              scanned
+              read
               <span className="dot-sep" aria-hidden="true">
                 ·
               </span>
-              <strong>{scanStatus.flagged}</strong> flagged
+              <strong>{scanStatus.flagged}</strong> need your eye
               <span className="dot-sep" aria-hidden="true">
                 ·
               </span>
-              <strong>{scanStatus.skipped}</strong> skipped
+              <strong>{scanStatus.skipped}</strong> already done
             </span>
           </div>
 

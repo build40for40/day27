@@ -34,7 +34,7 @@
   --focus-ring: 0 0 0 1px var(--ink), 0 0 0 4px var(--slip);
 
   /* Type (self-host both families with the app) */
-  --font-serif: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-serif: 'Fraunces Variable', 'Fraunces', 'Iowan Old Style', Georgia, serif;
   --font-sans: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
 
   --text-display: 400 56px/1.05 var(--font-serif);
