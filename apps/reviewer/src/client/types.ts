@@ -70,7 +70,7 @@ export interface ScanStartResponse {
   jobId: string;
 }
 
-export type ScanState = 'idle' | 'running' | 'stopped' | 'done' | 'error';
+export type ScanState = 'idle' | 'running' | 'paused' | 'stopped' | 'done' | 'error';
 
 export type ScanPhase =
   | 'idle'
@@ -79,6 +79,7 @@ export type ScanPhase =
   | 'fetching-references'
   | 'checking-references'
   | 'stopping'
+  | 'paused'
   | 'stopped'
   | 'done'
   | 'error';
@@ -93,6 +94,7 @@ export interface ScanStatusResponse {
   state: ScanState;
   phase?: ScanPhase;
   detail?: string;
+  canResume?: boolean;
   applicationsFetched?: number;
   applicationsTotal?: number;
   referencesFound?: number;

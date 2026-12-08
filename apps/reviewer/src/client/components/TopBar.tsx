@@ -17,25 +17,25 @@ interface TopBarProps {
   onSelectProgram: (program: ProgramOption) => void;
   onRefreshPrograms: () => void;
   onStartScan: () => void;
+  onResumeScan: () => void;
   onStopScan: () => void;
 }
 
 function getPhaseHeadline(status: ScanStatusResponse, isStartingScan: boolean): string {
   if (isStartingScan) return 'Starting scan';
-  if (status.phase === 'stopping') return 'Stopping scan...';
-  if (status.state === 'stopped') return 'Scan stopped';
+  if (status.phase === 'stopping') return 'Pausing scan...';
+  if (status.state === 'paused' || status.state === 'stopped') return 'Scan paused';
   if (status.state === 'done') return 'Scan complete';
   if (status.state === 'error') return 'Scan error';
 
   switch (status.phase) {
     case 'loading-programs':
-      return 'Step 1/3 · Finding program';
+      return 'Step 1/2 · Finding program';
     case 'listing-applications':
-      return 'Step 1/3 · Listing applications';
+      return 'Step 1/2 · Listing applications';
     case 'fetching-references':
-      return 'Step 2/3 · Reading recommendation tasks & notes';
     case 'checking-references':
-      return 'Step 3/3 · Checking references';
+      return 'Step 2/2 · Scanning & checking applications';
     default:
       return 'Scanning references';
   }
@@ -53,20 +53,18 @@ export function TopBar({
   onSelectProgram,
   onRefreshPrograms,
   onStartScan,
+  onResumeScan,
   onStopScan,
 }: TopBarProps) {
   const isScanning = isStartingScan || scanStatus.state === 'running';
   const isStopping = isStoppingScan || scanStatus.phase === 'stopping';
+  const canResume = !isScanning && Boolean(scanStatus.canResume);
 
-  const isFetchingApps =
-    scanStatus.state === 'running' &&
-    scanStatus.phase === 'fetching-references' &&
-    (scanStatus.applicationsTotal ?? 0) > 0;
-
-  const progressCurrent = isFetchingApps
+  const hasAppProgress = (scanStatus.applicationsTotal ?? 0) > 0;
+  const progressCurrent = hasAppProgress
     ? (scanStatus.applicationsFetched ?? 0)
     : scanStatus.scanned;
-  const progressTotal = isFetchingApps
+  const progressTotal = hasAppProgress
     ? (scanStatus.applicationsTotal ?? 0)
     : scanStatus.total;
 
@@ -127,8 +125,28 @@ export function TopBar({
               onClick={onStopScan}
               disabled={isStopping}
             >
-              {isStopping ? 'Stopping...' : 'Stop Scan'}
+              {isStopping ? 'Pausing...' : 'Pause Scan'}
             </button>
+          ) : canResume ? (
+            <div className="scan-resume-group">
+              <button
+                type="button"
+                className="btn btn-primary btn-scan"
+                onClick={onResumeScan}
+                disabled={Boolean(healthError) || isSwitchingProgram}
+              >
+                Resume Scan
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={onStartScan}
+                disabled={Boolean(healthError) || isSwitchingProgram}
+                title="Discard paused progress and scan from the beginning"
+              >
+                Restart
+              </button>
+            </div>
           ) : (
             <button
               type="button"

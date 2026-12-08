@@ -1505,3 +1505,14 @@ kbd {
 .scan-errors-list li {
   margin-bottom: 2px;
 }
+
+.scan-resume-group {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.scan-bar-paused {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
