@@ -1,86 +1,90 @@
 # Architecture plan
 
-The plan for Day 27's reference checker, as of Tuesday 8 December 2026. It builds on the API research in [`surveymonkey-apply-api.md`](surveymonkey-apply-api.md). It's a plan, not a decision: the team's settled choices go in "Decided" in `AGENTS.md`.
+The plan for Day 27's reference checker, as of Tuesday 8 December 2026. It builds on the API research in [`surveymonkey-apply-api.md`](surveymonkey-apply-api.md). The team's settled choices are listed in "Decided" in `AGENTS.md`.
 
 ## In one line
 
-A Cloudflare Worker behind a sign-in reads references from SurveyMonkey Apply, asks Claude what to fix, lets an admin accept or edit each suggestion, and writes the result back to Apply. There's no database: Apply holds every bit of state.
+An app that runs entirely on one laptop. It reads references from SurveyMonkey Apply, asks Claude where the applicant's name or gendered wording appears, lets an admin accept or edit each blackout, and writes the blacked-out reference back to Apply. There's no server and no database: Apply holds the record.
 
 ```
- SurveyMonkey Apply  ──read──►  day27 Worker  ──reference text──►  Claude API
- (UELA program)                 (sign-in, no DB,                   (suggested fixes)
-        ▲                        daily scan)
-        │                            │
-        └──── write back ◄─── admin accepts / edits / rejects in the browser
+ SurveyMonkey Apply  ──read──►  reviewer app on the laptop  ──reference text──►  Claude API
+ (UELA program)                 (localhost, in the browser)                      (what to black out)
+        ▲                                   │
+        └──────── write back ◄──── admin accepts / edits / rejects
 ```
 
-## Why this shape
+## Decided so far
 
-- **UCL runs Windows, and staff can't install software.** A local `pnpm dev` app or an unsigned `.exe` won't get past IT, so it has to be a web page they open in a browser.
-- **No database:** Apply is already where admins work and where access is controlled, so it holds the status, history and original text. Reference text passes through the Worker but is never stored.
-- **Hosted on our side:** our Anthropic key never sits on a UCL machine, and a daily scheduled scan keeps things moving while the admin is away in the last week before the deadline.
-- **Middle case:** the AI only suggests changes, and a person on the admissions team approves every one before it touches Apply.
+- **Runs on the laptop, not hosted.** Nothing runs on 40 for 40's servers, and no data is stored on our side.
+- **Model:** Claude (`claude-opus-5-5`) on our own Anthropic API credits.
+- **UCL is OK** with reference text going to Claude.
+- **Fix style: black out** (`█████`). No gender-neutral rewording.
+- **What gets blacked out:** the applicant's name, and gendered words about the applicant ("she", "his"). Most other kinds of identifying detail are out of scope.
+- **Leave UCL's Apply setup alone.** No new custom fields, statuses or automations.
+- **Nobody gets contacted.** No emails to referees or applicants, no Apply automations, no reopening stages.
+- **Credentials:** admin OAuth2 credentials are in the repo's GitHub secrets (`SURVEY_MONKEY_ACCESS_TOKEN`, `SURVEY_MONKEY_CLIENT_ID`, `SURVEY_MONKEY_CLIENT_SECRET`, `SURVEY_MONKEY_REFRESH_TOKEN`).
+- **Test program:** `UCL Doc School - Test` in Apply, for development and demos.
 
 ## The flow
 
-### 1. Scan (daily on a schedule, plus a "Scan now" button)
+### 1. Scan (a "Scan" button, run whenever the admin opens the app)
 
 1. List the program's applications (`GET /api/applications/?program=<id>`, about 16 pages of 100).
 2. For each one, get the tasks (`GET /api/applications/{id}/tasks/`) and keep completed recommendation tasks (`type: 7`, `status: 3`).
-3. Skip any reference not changed since it was last checked: compare the task's `updated_at` with the "last checked" time saved in Apply.
+3. Skip references already handled: the app's private note on the application records when it last checked and what it did, and a reference only needs checking again if `updated_at` is newer.
 4. Check the text:
    - **Name match:** an exact search for the applicant's first name and surname (from `GET /api/users/{id}/`). It's free, close to certain, and ignores words that just contain the name.
-   - **Claude:** `claude-opus-5-5`, returning structured output. It lists each passage to change, with a category, a reason and a suggested replacement. It never rewrites the whole reference.
-5. Save the result to Apply: set the "Reference check" field to Flagged or Clear, and add a private note listing the suggestions.
+   - **Claude:** structured output listing each word or phrase to black out, why (name or gendered wording), and its exact position. It never rewrites the reference. Code applies the blackout, so nothing else in the text can change.
+5. The backlog of about 1,600 on the first run can go through Claude's batch API (half price, usually back within the hour). After that, each scan only handles new or changed references.
 
-Three kinds of flag:
+### 2. Review (a page in the browser at `localhost`)
 
-| Category | Example | How it's reviewed |
-| --- | --- | --- |
-| Name | "Alex has been in my lab since 2023" | Close to certain, so it can be accepted in bulk |
-| Gendered wording | "she is", "his thesis" (about the applicant, not the supervisor) | Quick look |
-| Identifying context | A famous paper title, a gold medal | A person decides. Some references can never be fully anonymised |
-
-### 2. Review (the admin's page)
-
-- A list of every application marked Flagged.
-- Each reference shows the suggested changes highlighted in the text.
-- One key to accept, edit or reject each change, and "accept all name matches" in one click.
-- The fix style is set per program: black out (`█████`) or gender-neutral wording ("the candidate", "they").
+- A list of references with something to black out.
+- Each reference shows the proposed blackouts highlighted in the text.
+- One key to accept, edit or reject each one, and "accept all name matches" in one click.
 
 ### 3. Write back (on approve)
 
-1. `PATCH /api/applications/{id}/tasks/{task_id}/` with the fixed text.
-2. Set "Reference check" to Fixed with `PATCH /api/applications/{id}/` (`custom_fields`).
-3. Add a private note (`is_private: true`) recording the original text, what changed, who approved it and when. That note is the version history and the rollback.
-4. If the referee or applicant should fix it themselves instead, the alternative is to reopen the stage (`PATCH /api/applications/{id}/stages/{stage_id}/`, `state: 1`) and let Apply's own automations send the email (`apply-automations: full`).
+1. `PATCH /api/applications/{id}/tasks/{task_id}/` with the blacked-out text. No `apply-automations` header, so Apply sends no emails.
+2. Add a private note (`POST /api/applications/{application_id}/notes/`, `is_private: true`) with the original text, what was blacked out, who approved it and when. That note is the version history, the rollback and how the app knows a reference is done. Admins can see private notes, reviewers can't.
 
 ## What lives where
 
 | Thing | Where |
 | --- | --- |
-| References, applicants, review status, history, original text | SurveyMonkey Apply (custom field and private notes) |
-| Apply access token, client id and secret, Anthropic API key | Worker secrets |
-| Apply refresh token (it changes on every refresh) | One key-value entry in Cloudflare KV. No applicant data goes there |
-| Who's allowed in | Cloudflare Access (an allowlist of named UCL emails, with a one-time code) or our shared WorkOS AuthKit |
-| Logs | Request content is never logged |
+| References, applicants, history, original text | SurveyMonkey Apply (private notes) |
+| Apply credentials and Anthropic API key | A gitignored `.env` on the laptop. GitHub secrets can't be read back, so whoever holds the values sets this up once |
+| Apply refresh token (it changes on every refresh) | Written back to the laptop's `.env` by the app |
+| Who's allowed in | Whoever can log in to the laptop. A WorkOS sign-in isn't needed for a local app |
+
+Use a separate Anthropic API key just for this laptop, with a spending limit, so it can be switched off without touching anything else.
 
 ## Code layout (pnpm workspace)
 
 - **`packages/apply`:** a typed client for Apply, generated from https://smapply.org/api/openapi.yaml.
 - **`packages/checker`:** the name match and the Claude call. Pure functions, tested against fake references.
-- **`apps/reviewer`:** the Worker. It serves the review page, exposes the scan and approve routes, and runs the daily scan.
+- **`apps/reviewer`:** a small Node server for the review page, plus the scan and approve routes.
 - **`apps/landing`:** the public Day 27 page, unchanged.
 - **Later, not today:** a SurveyMonkey Apply MCP server on top of the same packages, and the option to use other models.
 
+## Running it on Windows
+
+The laptop runs Windows. Node.js and pnpm run natively in PowerShell, so the app doesn't need a Unix shell. What's still open is how it gets onto a managed UCL laptop:
+
+1. **Node.js installed by UCL IT** (or already there), then `pnpm install` and `pnpm start` in PowerShell.
+2. **A portable folder:** a Node.js zip, the built app and a `start.cmd` to double-click. No installer and no admin rights, as long as UCL's device policy lets programs run from the user's own folders.
+3. **A single `.exe`:** the app packed into one file with Node's single executable feature. It's easy to hand over, but an unsigned `.exe` may get blocked by Windows.
+
+Check `node -v` and whether a portable Node runs on the actual laptop before picking.
+
 ## Building it live on stream
 
-Twitch is public, so **real references never go on screen**. Build and demo against a test program in Apply filled with fake applicants and references (the API can create users and applications), or with fixtures in the repo. Real UELA data stays on the admissions team's screens only.
+Twitch is public, so **real references never go on screen**. Build and demo against `UCL Doc School - Test`, filled with fake applicants and references in the same shape as the real UELA ones. Copy the structure of the real program, never its content. Real UELA data stays on the admissions team's screens only.
 
-## Before it goes live
+## Still to find out
 
-1. **API credentials:** Ben is getting them. They belong to one admin's account, so pick an account the whole team can rely on.
-2. **Test the two writes on the test program:** that rewriting works on a referee's task the same way it does on an applicant's form, and what the referee sees afterwards.
-3. **Ask UCL:** is it OK for reference text to pass through our Worker to Claude, with nothing stored?
-4. **Ask Elizabeth:** black out or gender-neutral for UELA? What else counts as identifying (institution, supervisor, paper titles)?
+1. **What a real UELA reference looks like in the data:** which question ids hold the text, and whether any referee uploaded a file. A read-only look at the real program with the admin credentials answers this.
+2. **The Apply site's address** (`https://<site>.smapply.org`), which isn't in the secrets yet.
+3. **That the write works:** `PATCH` on a referee's task (type 7) in the test program, and what the referee sees afterwards.
+4. **How Node gets onto the laptop** (see "Running it on Windows").
 5. **Test set:** last round's roughly 115 flagged references, with names removed, to measure how much the checker catches and how often it's wrong.

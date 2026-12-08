@@ -39,7 +39,7 @@ The SurveyMonkey Apply program we're solving for today is **UELA 27-28 UCL EPSRC
 
 TBC. Exploring a SurveyMonkey Apply API integration paired with an automated AI anonymization check (using Claude, see Decided) so admins can catch and resolve unanonymized references without leaving SurveyMonkey Apply or relying on a single person's manual workflow.
 
-The proposed architecture is in [`docs/architecture.md`](docs/architecture.md): a Cloudflare Worker behind a sign-in, with no database. It scans references daily, Claude suggests fixes, an admin approves each one, and the result is written back to Apply, which holds all the state.
+The architecture is in [`docs/architecture.md`](docs/architecture.md): a local app on one Windows laptop, with no server and no database. It scans references, Claude suggests what to black out, an admin approves each change, and the blacked-out reference is written back to Apply with a private note holding the original.
 
 ## From the brief and plan
 
@@ -92,3 +92,10 @@ Context from Superthread page 207 (`Day 27 - plan & brief`):
 Don't record architecture, design or tech choices here until the team has made them.
 
 - **Model: Claude, on our own Anthropic API credits** (decided 8 December 2026), instead of Mistral or UCL's Copilot. The key is the `ANTHROPIC_API_KEY` organisation secret, which already reaches this repo. Supporting other models (Mistral, Copilot) is a stretch goal for later, not part of today's build.
+- **Runs locally on the admin's laptop** (Windows), not hosted. No server, no database. Apply holds the record.
+- **UCL is OK** with reference text going to Claude.
+- **Black out, don't reword:** the applicant's name and gendered words about the applicant get `█████`. Most other identifying details are out of scope.
+- **Leave UCL's Apply configuration alone:** no new custom fields, statuses or automations. The app records what it did in private, admin-only notes.
+- **Contact nobody:** no emails to referees or applicants, and no Apply automations.
+- **Credentials:** admin OAuth2 credentials are GitHub repo secrets (`SURVEY_MONKEY_ACCESS_TOKEN`, `SURVEY_MONKEY_CLIENT_ID`, `SURVEY_MONKEY_CLIENT_SECRET`, `SURVEY_MONKEY_REFRESH_TOKEN`).
+- **Develop and demo against `UCL Doc School - Test`,** never the real UELA program, and never show real references on stream.
