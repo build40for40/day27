@@ -344,20 +344,37 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedItemId]);
 
+  // Earlier versions of each reference's marks, newest last, for Cmd+Z
+  const undoStackRef = useRef<Record<string, WorkingSpan[][]>>({});
+  const pushUndo = useCallback((itemId: string, spans: WorkingSpan[]) => {
+    const stack = undoStackRef.current[itemId] ?? [];
+    undoStackRef.current[itemId] = [...stack.slice(-49), spans];
+  }, []);
+
   const updateCurrentSpans = useCallback(
     (updater: (spans: WorkingSpan[]) => WorkingSpan[]) => {
       if (!selectedItem) return;
       const itemId = selectedItem.id;
-      setWorkingSpansByItem((prev) => {
-        const base = prev[itemId] ?? toWorkingSpans(selectedItem);
-        return {
-          ...prev,
-          [itemId]: sortSpans(updater(base)),
-        };
-      });
+      const base = workingSpansByItem[itemId] ?? toWorkingSpans(selectedItem);
+      const next = sortSpans(updater(base));
+      pushUndo(itemId, base);
+      setWorkingSpansByItem((prev) => ({ ...prev, [itemId]: next }));
     },
-    [selectedItem],
+    [selectedItem, workingSpansByItem, pushUndo],
   );
+
+  const handleUndo = useCallback(() => {
+    if (!selectedItem || selectedItem.status !== 'pending') return;
+    const stack = undoStackRef.current[selectedItem.id] ?? [];
+    const previous = stack[stack.length - 1];
+    if (!previous) {
+      pushToast('info', 'Nothing to undo here');
+      return;
+    }
+    undoStackRef.current[selectedItem.id] = stack.slice(0, -1);
+    setWorkingSpansByItem((prev) => ({ ...prev, [selectedItem.id]: previous }));
+    pushToast('info', 'Undone');
+  }, [selectedItem, pushToast]);
 
   const handleStartScan = useCallback(
     async (resume = false) => {
@@ -618,6 +635,9 @@ export function App() {
       });
     }
     if (markCount === 0) return;
+    for (const item of blackOutAllCandidates) {
+      pushUndo(item.id, workingSpansByItem[item.id] ?? toWorkingSpans(item));
+    }
     setWorkingSpansByItem((prev) => ({ ...prev, ...next }));
     const refs = blackOutAllCandidates.length;
     pushToast(
@@ -825,6 +845,18 @@ export function App() {
   // Global keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Cmd+Z (Ctrl+Z on Windows) undoes the last change to this reference's marks
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === 'z' &&
+        !isEditableElement(e.target)
+      ) {
+        e.preventDefault();
+        handleUndo();
+        return;
+      }
+
       if (e.metaKey || e.ctrlKey || e.altKey) {
         return;
       }
@@ -886,8 +918,8 @@ export function App() {
         return;
       }
 
-      // Black out the highlighted text, or the current mark whatever was decided before
-      if (e.key === 'a') {
+      // b: black out the highlighted text, or the current mark whatever was decided before
+      if (e.key === 'b') {
         if (pendingSelection) {
           e.preventDefault();
           handleAddSelectionSpan(pendingSelection, 'name');
@@ -898,15 +930,15 @@ export function App() {
         return;
       }
 
-      // Reject selected span
-      if (e.key === 'r' && selectedSpanId) {
+      // k: keep the current mark
+      if (e.key === 'k' && selectedSpanId) {
         e.preventDefault();
         handleSetDecision(selectedSpanId, 'rejected');
         return;
       }
 
-      // Edit the whole reference by hand
-      if (e.key === 'w') {
+      // e: edit the whole reference by hand
+      if (e.key === 'e') {
         e.preventDefault();
         handleStartEditText();
         return;
@@ -926,6 +958,7 @@ export function App() {
     handleSetDecision,
     handleStartEditText,
     handleAddSelectionSpan,
+    handleUndo,
   ]);
 
   return (
