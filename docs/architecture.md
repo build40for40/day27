@@ -30,10 +30,10 @@ An app that runs entirely on one laptop. It reads references from SurveyMonkey A
 ### 1. Scan (a "Scan" button, run whenever the admin opens the app)
 
 1. List the program's applications (`GET /api/applications/?program=<id>`, about 16 pages of 100).
-2. For each one, get the tasks (`GET /api/applications/{id}/tasks/`) and keep completed recommendation tasks (`type: 7`, `status: 3`).
+2. For each one, get the tasks (`GET /api/applications/{id}/tasks/`). The reference text isn't in the referee task's `data` (that's empty). It's in a second entry in the same list, with the same task id and a `recommendations` array: take `recommendations[*].data.<reference field>.response` where `status` is 3. The reference field is `OTyPbJnihC` in UELA and `DTH7sv69Iu` in Test, so it's a setting. Details in [`uela-data-shape.md`](uela-data-shape.md).
 3. Skip references already handled: the app's private note on the application records when it last checked and what it did, and a reference only needs checking again if `updated_at` is newer.
 4. Check the text:
-   - **Name match:** an exact search for the applicant's first name and surname (from `GET /api/users/{id}/`). It's free, close to certain, and ignores words that just contain the name.
+   - **Name match:** an exact search for the applicant's first name and surname (already on each application in the list, as `applicant.first_name` and `applicant.last_name`). It's free, close to certain, and ignores words that just contain the name.
    - **Claude:** structured output listing each word or phrase to black out, why (name or gendered wording), and its exact position. It never rewrites the reference. Code applies the blackout, so nothing else in the text can change.
 5. The backlog of about 1,600 on the first run can go through Claude's batch API (half price, usually back within the hour). After that, each scan only handles new or changed references.
 
@@ -44,6 +44,8 @@ An app that runs entirely on one laptop. It reads references from SurveyMonkey A
 - One key to accept, edit or reject each one, and "accept all name matches" in one click.
 
 ### 3. Write back (on approve)
+
+> **Not proven yet.** Reading the reference goes through an undocumented `recommendations` entry, and nothing documented writes to it. Test the write on the Test program first. If it can't be done, the app still finds the problems and the admin pastes the blacked-out text into Apply by hand.
 
 1. `PATCH /api/applications/{id}/tasks/{task_id}/` with the blacked-out text. No `apply-automations` header, so Apply sends no emails.
 2. Add a private note (`POST /api/applications/{application_id}/notes/`, `is_private: true`) with the original text, what was blacked out, who approved it and when. That note is the version history, the rollback and how the app knows a reference is done. Admins can see private notes, reviewers can't.
@@ -97,7 +99,8 @@ Twitch is public, so **real references never go on screen**. Build and demo agai
 
 ### Fake data in the Test program
 
-- **What the API can't do:** it can't create forms, questions or tasks. So `UCL Doc School - Test` needs a referee task set up like UELA's in the Apply admin screens, or it already has one. The read-only look tells us which.
+- **What the API can't do:** it can't create forms, questions or tasks. `UCL Doc School - Test` already has a referee task (`2023267`), but with three fields instead of UELA's seven, and the reference is `DTH7sv69Iu` "Your reference". That's enough for the checker, which only reads one field, as long as the field id is a setting.
+- **Referee answers come from the referee.** Apply emails each referee a link to the form. So unless the `PATCH` below works, filling fake references means using referee addresses the team can open, not `@example.com`.
 - **What the seeding script creates:** fake applicants (`POST /api/users/`) and their applications (`POST /api/applications/`). Its client refuses to write to any program except Test.
 - **Fake applicants get `@example.com` emails.** That's a domain reserved for examples, so any email Apply sends on its own goes nowhere.
 - **Filling the fake references uses the same write the real app needs:** `PATCH` on the referee task. If that works on Test, the main unknown is settled. If it doesn't, the fallback is to submit the fake references through Apply's referee link.
@@ -109,10 +112,9 @@ Twitch is public, so **real references never go on screen**. Build and demo agai
 
 ## Still to find out
 
-1. **What a real UELA reference looks like in the data:** the read-only look above answers this.
-2. **The Apply site's address** (`https://<site>.smapply.org`), which isn't in the secrets yet. Add it as `SURVEY_MONKEY_BASE_URL`.
-3. **The credential values on the build machine:** GitHub secrets can't be read back, so whoever holds them puts them in `day27/.env` (gitignored).
-4. **Whether the Test program has a referee task like UELA's,** and whether the admin account has the "Add users" and "Create Applications" permissions needed to seed it.
-5. **That the write works:** `PATCH` on a referee's task (type 7) in the Test program, and what the referee sees afterwards.
-6. **How Node gets onto the laptop:** Elizabeth's Windows check.
-7. **Test set:** last round's roughly 115 flagged references, with names removed, to measure how much the checker catches and how often it's wrong.
+Answered on 8 December: what a real UELA reference looks like in the data ([`uela-data-shape.md`](uela-data-shape.md)), the site address (`https://ucl.smapply.io`, as `SURVEY_MONKEY_BASE_URL`), and whether Test has a referee task (it does, set up differently).
+
+1. **That the write works:** changing a referee's answer in the Test program, by `PATCH` on the task or some other route, and what the referee sees afterwards. This decides between "write back" and "flag only".
+2. **Whether the admin account can seed Test:** the "Add users" and "Create Applications" permissions.
+3. **How Node gets onto the laptop:** Elizabeth's Windows check.
+4. **Test set:** last round's roughly 115 flagged references, with names removed, to measure how much the checker catches and how often it's wrong.
