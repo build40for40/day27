@@ -70,15 +70,43 @@ export interface ScanStartResponse {
   jobId: string;
 }
 
-export type ScanState = 'idle' | 'running' | 'done' | 'error';
+export type ScanState = 'idle' | 'running' | 'stopped' | 'done' | 'error';
+
+export type ScanPhase =
+  | 'idle'
+  | 'loading-programs'
+  | 'listing-applications'
+  | 'fetching-references'
+  | 'checking-references'
+  | 'stopping'
+  | 'stopped'
+  | 'done'
+  | 'error';
+
+export interface ScanErrorEntry {
+  id?: string;
+  message: string;
+  at: string;
+}
 
 export interface ScanStatusResponse {
   state: ScanState;
+  phase?: ScanPhase;
+  detail?: string;
+  applicationsFetched?: number;
+  applicationsTotal?: number;
+  referencesFound?: number;
   scanned: number;
   total: number;
   flagged: number;
   skipped: number;
   error?: string;
+  errors?: ScanErrorEntry[];
+}
+
+export interface ScanStopResponse {
+  ok: boolean;
+  state: ScanState;
 }
 
 export interface ReferencesResponse {
