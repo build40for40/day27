@@ -322,6 +322,58 @@ describe('Reviewer HTTP API - mock mode', () => {
     expect(rescanStatus.state).toBe('done');
     expect(rescanStatus.skipped).toBe(2);
   });
+
+  it('reopens a reference marked all clear so it can be blacked out and sent', async () => {
+    let clock = Date.parse('2026-12-08T14:00:00Z');
+    const service = new ReviewerService({
+      config: createTestConfig({ mockMode: true }),
+      now: () => new Date((clock += 1000)),
+    });
+    const handler = createReviewerRequestHandler(service);
+    await injectRequest(handler, { method: 'POST', url: '/api/scan' });
+    await service.waitForScan();
+    const item = (
+      await injectRequest(handler, { url: '/api/references' })
+    ).json<ReferencesResponse>().items.find((i) => i.spans.length > 0)!;
+    const url = (action: string) =>
+      `/api/references/${encodeURIComponent(item.id)}/${action}`;
+
+    // Can't reopen something that's still open
+    expect((await injectRequest(handler, { method: 'POST', url: url('reopen') })).status).toBe(409);
+
+    await injectRequest(handler, { method: 'POST', url: url('skip'), body: {} });
+    const reopenRes = await injectRequest(handler, { method: 'POST', url: url('reopen') });
+    expect(reopenRes.status).toBe(200);
+    expect(reopenRes.json<{ ok: boolean; noteId?: string }>().noteId).toBeDefined();
+
+    const notes = service.getMockNotes(item.applicationId);
+    expect(notes.map((n) => parseAuditNote(n.content)?.metadata.status)).toEqual([
+      'clear',
+      'reopened',
+    ]);
+
+    // Open again, so it can be sent with blackouts
+    const after = (
+      await injectRequest(handler, { url: '/api/references' })
+    ).json<ReferencesResponse>().items.find((i) => i.id === item.id)!;
+    expect(after.status).toBe('pending');
+    const approveRes = await injectRequest(handler, {
+      method: 'POST',
+      url: url('approve'),
+      body: {
+        spans: item.spans.map((s) => ({
+          start: s.start,
+          end: s.end,
+          text: s.text,
+          kind: s.kind,
+          reason: s.reason,
+          source: s.source,
+        })),
+      },
+    });
+    expect(approveRes.status).toBe(200);
+    expect(approveRes.json<ApproveResponse>().redactedText).toContain('█████');
+  });
 });
 
 describe('Reviewer HTTP API - live mode with mocked Apply client', () => {

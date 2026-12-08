@@ -28,6 +28,7 @@ interface ReviewPaneProps {
   onDiscardEditText: () => void;
   onApprove: () => void;
   onSkip: () => void;
+  onReopen: () => void;
 }
 
 function formatTimestamp(iso: string): string {
@@ -66,6 +67,7 @@ export function ReviewPane({
   onDiscardEditText,
   onApprove,
   onSkip,
+  onReopen,
 }: ReviewPaneProps) {
   const [notesOpen, setNotesOpen] = useState(true);
 
@@ -189,9 +191,19 @@ export function ReviewPane({
 
       {readOnly && (
         <div className={`handled-banner handled-banner-${item.status}`}>
-          {item.status === 'approved'
-            ? 'Sent to Apply. The original is in a private note only admins can see.'
-            : "Marked all clear. Nothing changed, and there's a private note saying so."}
+          <span>
+            {item.status === 'approved'
+              ? 'Sent to Apply. The original is in a private note only admins can see.'
+              : "Marked all clear. Nothing changed, and there's a private note saying so."}
+          </span>
+          <button
+            type="button"
+            className="btn btn-xs btn-outline handled-reopen"
+            onClick={onReopen}
+            disabled={isSubmitting}
+          >
+            {item.status === 'approved' ? 'Reopen to change it' : 'Not clear after all? Reopen'}
+          </button>
         </div>
       )}
 

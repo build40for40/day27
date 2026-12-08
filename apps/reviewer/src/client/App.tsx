@@ -7,6 +7,7 @@ import {
   fetchScanStatus,
   selectProgram,
   skipReference,
+  reopenReference,
   startScan,
   stopScan,
 } from './api';
@@ -727,6 +728,36 @@ export function App() {
     }
   }, [selectedItem, items, pushToast, advanceToNextPending]);
 
+  // Undo an All clear or a send, so the admin can look again
+  const handleReopen = useCallback(async () => {
+    if (!selectedItem || selectedItem.status === 'pending') {
+      return;
+    }
+    const wasSent = selectedItem.status === 'approved';
+    setIsSubmitting(true);
+    try {
+      const res = await reopenReference(selectedItem.id);
+      setItems((prev) =>
+        prev.map((item) =>
+          item.id === selectedItem.id ? { ...item, status: 'pending' as const } : item,
+        ),
+      );
+      setFilter('pending');
+      pushToast(
+        'info',
+        `Reopened (${selectedItem.applicantName})`,
+        `${wasSent ? 'Apply keeps the version you sent until you send a new one.' : 'Black out what you need, then send.'}${
+          res.noteId !== undefined ? ` Private note #${res.noteId} saved.` : ''
+        }`,
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not reopen';
+      pushToast('error', "I couldn't reopen it", msg);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [selectedItem, pushToast]);
+
   // Global keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -905,6 +936,7 @@ export function App() {
           onDiscardEditText={handleDiscardEditText}
           onApprove={() => void handleApprove()}
           onSkip={() => void handleSkip()}
+          onReopen={() => void handleReopen()}
         />
       </div>
 

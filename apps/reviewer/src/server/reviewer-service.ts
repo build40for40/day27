@@ -45,6 +45,7 @@ import {
   type ServerConfig,
   type SkipRequestBody,
   type SkipResponse,
+  type ReopenResponse,
 } from './types.js';
 
 export interface ApplyClientLike {
@@ -1296,6 +1297,79 @@ export class ReviewerService {
     }
 
     item.status = 'cleared';
+
+    return {
+      ok: true,
+      ...(noteId !== undefined ? { noteId } : {}),
+    };
+  }
+
+  /**
+   * Undo an All clear or a send: Clara looks at the reference again. Apply
+   * keeps whatever text it has until the admin sends a new version, and a
+   * private note records the reopen so the next scan doesn't skip it.
+   */
+  async reopenReference(id: string): Promise<ReopenResponse> {
+    const item = this.items.get(id);
+    if (!item) {
+      throw new HttpError(404, `Reference "${id}" not found.`);
+    }
+    if (item.status === 'pending') {
+      throw new HttpError(409, 'That reference is already open.');
+    }
+
+    const reopenedAt = this.now().toISOString();
+    const wasSent = item.status === 'approved';
+    const noteContent = formatAuditNote({
+      metadata: {
+        taskId: item.taskId,
+        ...(item.recommendationId !== undefined
+          ? { recommendationId: item.recommendationId }
+          : {}),
+        questionId: item.questionId,
+        taskUpdatedAt: item.taskUpdatedAt,
+        status: 'reopened',
+        approvedBy: this.config.defaultAdminName,
+        approvedAt: reopenedAt,
+        blackoutCount: 0,
+      },
+      summary: wasSent
+        ? 'Reopened after sending. Apply keeps the sent version until a new one goes.'
+        : 'Reopened after All clear. Clara is checking it again.',
+      originalText: item.originalText,
+    });
+
+    let noteId: number | string | undefined;
+
+    if (this.config.mockMode) {
+      this.mockNoteSeq += 1;
+      noteId = `mock-note-${this.mockNoteSeq}`;
+      const existing = this.mockNotesByApp.get(item.applicationId) ?? [];
+      existing.push({
+        id: this.mockNoteSeq,
+        content: noteContent,
+        is_private: true,
+        application: item.applicationId,
+        created_at: reopenedAt,
+      });
+      this.mockNotesByApp.set(item.applicationId, existing);
+    } else {
+      const client = this.getOrCreateApplyClient();
+      const guardContext: WriteGuardContext = {
+        ...(item.programId !== undefined ? { programId: item.programId } : {}),
+        ...(item.programName !== undefined
+          ? { programName: item.programName }
+          : {}),
+      };
+      const note = await client.createNote(
+        item.applicationId,
+        { content: noteContent, is_private: true },
+        guardContext,
+      );
+      noteId = note?.id;
+    }
+
+    item.status = 'pending';
 
     return {
       ok: true,

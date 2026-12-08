@@ -2,7 +2,8 @@ import type { ApplyNote } from './types.js';
 
 export const AUDIT_NOTE_MARKER = '[DAY27-ANON-CHECK v1]';
 
-export type AuditNoteStatus = 'approved' | 'clear';
+/** `reopened` undoes an earlier approved or clear note, so the next scan checks it again. */
+export type AuditNoteStatus = 'approved' | 'clear' | 'reopened';
 
 export interface AuditNoteMetadata {
   taskId: number;
@@ -62,7 +63,7 @@ function isValidMetadata(value: unknown): value is AuditNoteMetadata {
         Number.isFinite(obj.recommendationId))) &&
     typeof obj.questionId === 'string' &&
     typeof obj.taskUpdatedAt === 'string' &&
-    (obj.status === 'approved' || obj.status === 'clear') &&
+    (obj.status === 'approved' || obj.status === 'clear' || obj.status === 'reopened') &&
     typeof obj.approvedBy === 'string' &&
     typeof obj.approvedAt === 'string' &&
     typeof obj.blackoutCount === 'number' &&
@@ -156,6 +157,14 @@ export function isTaskAlreadyChecked(
     );
 
   if (matching.length === 0) {
+    return false;
+  }
+
+  // The admin reopened it after their last decision: check it again
+  const latest = matching.reduce((a, b) =>
+    Date.parse(b.metadata.approvedAt) >= Date.parse(a.metadata.approvedAt) ? b : a,
+  );
+  if (latest.metadata.status === 'reopened') {
     return false;
   }
 

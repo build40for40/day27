@@ -148,6 +148,11 @@ export interface SkipResponse {
   noteId?: number | string;
 }
 
+export interface ReopenResponse {
+  ok: boolean;
+  noteId?: number | string;
+}
+
 export type FilterTab = 'pending' | 'approved' | 'cleared' | 'all';
 
 export interface ToastMessage {
