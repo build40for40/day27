@@ -1,0 +1,350 @@
+[
+  {
+    "id": "ref-001",
+    "applicantFirstName": "Priya",
+    "applicantLastName": "Patel",
+    "refereeName": "Dr Eleanor Vance",
+    "category": "name",
+    "notes": "Contains full name, first name, possessive first name, and surname; gender-neutral pronouns used throughout. Referee sign-off must not be blacked out.",
+    "text": "I am pleased to provide this reference in support of Priya Patel for admission to the doctoral programme. I supervised Priya during their final-year MEng research project in distributed consensus protocols at Example University.\n\nPriya's analytical rigour stood out immediately. When experimental latency measurements diverged from the theoretical model, they systematically isolated a kernel scheduling artefact and produced a clean reproduction script within forty-eight hours. Compared with the last five cohorts I have taught, Patel ranks comfortably in the top five percent for both mathematical maturity and software engineering discipline.\n\nThey communicate complex ideas clearly in group seminars and respond constructively to critical feedback. I recommend this candidate without reservation for doctoral research.\n\nYours sincerely,\nDr Eleanor Vance\nAssociate Professor of Computer Science, Example University\ne.vance@example.com",
+    "expectedBlackouts": [
+      { "text": "Priya Patel", "kind": "name" },
+      { "text": "Priya", "kind": "name" },
+      { "text": "Priya's", "kind": "name" },
+      { "text": "Patel", "kind": "name" }
+    ]
+  },
+  {
+    "id": "ref-002",
+    "applicantFirstName": "Tariq",
+    "applicantLastName": "Al-Mansoor",
+    "refereeName": "Prof. Malcolm Reid",
+    "category": "name",
+    "notes": "Hyphenated surname (Al-Mansoor), full name, possessive surname, and first name; gender-neutral wording otherwise.",
+    "text": "It is a pleasure to support the PhD application of Tariq Al-Mansoor. I taught Tariq in two advanced MSc modules on nonlinear control theory and served as second marker on their dissertation.\n\nAl-Mansoor's dissertation on robust trajectory optimisation for underactuated marine vehicles demonstrated unusual independence. They formulated the convex relaxation from first principles, validated the controller in simulation, and documented every assumption with clarity. During the viva, Al-Mansoor handled probing questions about stability margins with composure and precision.\n\nThey collaborate generously with peers and bring calm focus to demanding deadlines. I strongly endorse this application.\n\nBest regards,\nProf. Malcolm Reid\nChair of Control Engineering, Northbridge University",
+    "expectedBlackouts": [
+      { "text": "Tariq Al-Mansoor", "kind": "name" },
+      { "text": "Tariq", "kind": "name" },
+      { "text": "Al-Mansoor's", "kind": "name" },
+      { "text": "Al-Mansoor", "kind": "name" }
+    ]
+  },
+  {
+    "id": "ref-003",
+    "applicantFirstName": "Sophie",
+    "applicantLastName": "Davies-Wright",
+    "refereeName": "Dr Kenji Takahashi",
+    "category": "name",
+    "notes": "Double-barrelled hyphenated surname (Davies-Wright), full name, and first name; gender-neutral wording.",
+    "text": "I write to recommend Sophie Davies-Wright for doctoral study in computational materials science. I have known the candidate for eighteen months as their MSc project supervisor.\n\nSophie designed and ran high-throughput density functional theory calculations to screen solid-state electrolyte candidates. Whenever convergence issues arose on the cluster, Davies-Wright diagnosed the pseudopotential mismatch independently and updated the workflow scripts so that junior lab members could reuse them safely.\n\nTheir written thesis was among the most polished I have examined in recent years, and a joint manuscript is currently in preparation. I give my highest recommendation.\n\nSincerely,\nDr Kenji Takahashi\nSenior Lecturer in Materials Modelling, Westmere Institute of Technology",
+    "expectedBlackouts": [
+      { "text": "Sophie Davies-Wright", "kind": "name" },
+      { "text": "Sophie", "kind": "name" },
+      { "text": "Davies-Wright", "kind": "name" }
+    ]
+  },
+  {
+    "id": "ref-004",
+    "applicantFirstName": "Pieter",
+    "applicantLastName": "van der Berg",
+    "refereeName": "Prof. Hannah Lindqvist",
+    "category": "name",
+    "notes": "Multi-part surname with spaces (van der Berg), full name, and first name; gender-neutral phrasing.",
+    "text": "I am delighted to write in support of Pieter van der Berg for the EPSRC Doctoral Landscape Award. Pieter worked as a summer research intern in my statistical signal processing group before completing an honours thesis under my supervision.\n\nThe research output delivered by van der Berg exceeded expectations for an undergraduate researcher. They implemented a variational Bayesian filter for sparse acoustic arrays and benchmarked it against three state-of-the-art baselines. Their code was thoroughly tested, and they presented the findings clearly at our departmental symposium.\n\nThis candidate is well prepared for the autonomy required of a PhD researcher.\n\nKind regards,\nProf. Hannah Lindqvist\nDepartment of Electronic Engineering, Example University",
+    "expectedBlackouts": [
+      { "text": "Pieter van der Berg", "kind": "name" },
+      { "text": "Pieter", "kind": "name" },
+      { "text": "van der Berg", "kind": "name" }
+    ]
+  },
+  {
+    "id": "ref-005",
+    "applicantFirstName": "Amara",
+    "applicantLastName": "Osei",
+    "refereeName": "Dr Simon Whitaker",
+    "category": "gendered",
+    "notes": "No applicant name; contains gendered pronouns she, her, herself, hers referring to the applicant.",
+    "text": "I am writing to provide a strong academic reference for the applicant, whom I supervised throughout an eight-month MSc research project in microfluidic biosensors.\n\nShe demonstrated exceptional experimental care from the first week in the cleanroom. Rather than relying on existing protocols, she taught herself finite-element multiphysics modelling so that her channel geometries could be refined before fabrication. Among all the dissertations submitted in the cohort, hers was the only one to achieve sub-nanomolar sensitivity without external amplification.\n\nI have full confidence that the candidate will thrive in a demanding doctoral environment.\n\nYours faithfully,\nDr Simon Whitaker\nReader in Bioengineering, St Jude College of Science",
+    "expectedBlackouts": [
+      { "text": "She", "kind": "gendered" },
+      { "text": "she", "kind": "gendered" },
+      { "text": "herself", "kind": "gendered" },
+      { "text": "her", "kind": "gendered" },
+      { "text": "hers", "kind": "gendered" }
+    ]
+  },
+  {
+    "id": "ref-006",
+    "applicantFirstName": "Daniel",
+    "applicantLastName": "Kowalski",
+    "refereeName": "Prof. Claire Beaumont",
+    "category": "gendered",
+    "notes": "No applicant name; contains gendered pronouns he, his, himself, him referring to the applicant.",
+    "text": "I am pleased to support the candidate's application for PhD funding. I have known the applicant for two years as personal tutor and final-year project supervisor in applied mathematics.\n\nHe approaches unfamiliar theoretical problems with patience and originality. During his dissertation on stochastic partial differential equations, he set himself the ambitious goal of proving a sharper convergence rate for a multilevel Monte Carlo scheme. Even when an initial proof strategy stalled, I observed him rework the energy estimates methodically until the argument held without gaps.\n\nThe applicant is intellectually mature and ready for independent research.\n\nBest wishes,\nProf. Claire Beaumont\nDepartment of Mathematics, Example University",
+    "expectedBlackouts": [
+      { "text": "He", "kind": "gendered" },
+      { "text": "his", "kind": "gendered" },
+      { "text": "he", "kind": "gendered" },
+      { "text": "himself", "kind": "gendered" },
+      { "text": "him", "kind": "gendered" }
+    ]
+  },
+  {
+    "id": "ref-007",
+    "applicantFirstName": "Nadia",
+    "applicantLastName": "Benali",
+    "refereeName": "Dr Gareth Owen",
+    "category": "gendered",
+    "notes": "No applicant name; contains gendered nouns/adjectives (woman, female) plus pronouns (she, her).",
+    "text": "I warmly recommend this applicant for a funded doctoral studentship in aerodynamic acoustics. I supervised the candidate's MEng capstone project and taught the candidate in two postgraduate-level fluid mechanics courses.\n\nThe applicant is an accomplished young woman whose command of numerical methods rivals that of second-year doctoral students. In fact, she is one of the strongest female graduates our department has produced in the past decade. Her wind-tunnel validation campaign was meticulously planned, and she presented clear error budgets at every weekly review.\n\nI recommend the candidate wholeheartedly.\n\nYours sincerely,\nDr Gareth Owen\nSenior Lecturer in Aeronautical Engineering, Riverton University",
+    "expectedBlackouts": [
+      { "text": "woman", "kind": "gendered" },
+      { "text": "she", "kind": "gendered" },
+      { "text": "female", "kind": "gendered" },
+      { "text": "Her", "kind": "gendered" },
+      { "text": "she", "kind": "gendered" }
+    ]
+  },
+  {
+    "id": "ref-008",
+    "applicantFirstName": "Owen",
+    "applicantLastName": "Pritchard",
+    "refereeName": "Prof. Ingrid Solberg",
+    "category": "gendered",
+    "notes": "No applicant name; contains gendered phrases 'young man' and 'man' plus pronouns he, his.",
+    "text": "I am pleased to provide a reference for this candidate's PhD application in structural dynamics. I served as project supervisor during the candidate's final year of undergraduate study.\n\nThe applicant is a remarkably driven young man with a rare instinct for experimental troubleshooting. As the most methodical man on our MEng cohort, he redesigned the shaker-table mounting fixture after spotting a parasitic resonance mode in the raw accelerometer traces. His final report was concise, thorough, and immediately usable by subsequent researchers.\n\nI have no hesitation in supporting this application.\n\nSincerely,\nProf. Ingrid Solberg\nProfessor of Civil Engineering, Northbridge University",
+    "expectedBlackouts": [
+      { "text": "young man", "kind": "gendered" },
+      { "text": "man", "kind": "gendered" },
+      { "text": "he", "kind": "gendered" },
+      { "text": "His", "kind": "gendered" }
+    ]
+  },
+  {
+    "id": "ref-009",
+    "applicantFirstName": "Liam",
+    "applicantLastName": "Henderson",
+    "refereeName": "Dr Fiona McAllister",
+    "category": "both",
+    "notes": "Contains full name, honorific Mr + surname, and male pronouns (he, his, him).",
+    "text": "I am glad to support Liam Henderson in applying for a PhD place in photonic integrated circuits. I supervised Mr Henderson during his MSc laboratory rotation and subsequent thesis project.\n\nHe demonstrated strong initiative when characterising silicon nitride ring resonators, automating the swept-wavelength measurement rig in Python so that thermal drift could be compensated in real time. His written work is lucid and well structured, and colleagues routinely turn to him for advice on data acquisition scripts.\n\nI strongly recommend Mr Henderson for doctoral funding.\n\nYours sincerely,\nDr Fiona McAllister\nLecturer in Photonics, Example University\nf.mcallister@example.com",
+    "expectedBlackouts": [
+      { "text": "Liam Henderson", "kind": "name" },
+      { "text": "Mr", "kind": "gendered" },
+      { "text": "Henderson", "kind": "name" },
+      { "text": "his", "kind": "gendered" },
+      { "text": "He", "kind": "gendered" },
+      { "text": "His", "kind": "gendered" },
+      { "text": "him", "kind": "gendered" },
+      { "text": "Mr", "kind": "gendered" },
+      { "text": "Henderson", "kind": "name" }
+    ]
+  },
+  {
+    "id": "ref-010",
+    "applicantFirstName": "Aisha",
+    "applicantLastName": "Rahman",
+    "refereeName": "Prof. David Thornton",
+    "category": "both",
+    "notes": "Contains Ms + surname, possessive first name, and female pronouns (she, her, herself).",
+    "text": "It is a pleasure to recommend Ms Rahman for admission to the doctoral programme in medical imaging. I have known Ms Rahman for two years as module convenor and dissertation supervisor.\n\nAisha's project focused on accelerating MRI reconstruction using physics-informed neural networks. She taught herself the underlying convex optimisation theory and validated her method on three public k-space benchmarks. When reviewers on a workshop submission requested an ablation study on noise sensitivity, she completed the experiments ahead of schedule and revised the paper thoughtfully.\n\nI recommend this applicant with enthusiasm.\n\nKind regards,\nProf. David Thornton\nDepartment of Medical Physics, Westmere Institute of Technology",
+    "expectedBlackouts": [
+      { "text": "Ms", "kind": "gendered" },
+      { "text": "Rahman", "kind": "name" },
+      { "text": "Ms", "kind": "gendered" },
+      { "text": "Rahman", "kind": "name" },
+      { "text": "Aisha's", "kind": "name" },
+      { "text": "She", "kind": "gendered" },
+      { "text": "herself", "kind": "gendered" },
+      { "text": "her", "kind": "gendered" },
+      { "text": "she", "kind": "gendered" }
+    ]
+  },
+  {
+    "id": "ref-011",
+    "applicantFirstName": "Mateo",
+    "applicantLastName": "Silva-Gomez",
+    "refereeName": "Dr Rachel Sterling",
+    "category": "both",
+    "notes": "Hyphenated surname + full name + gendered words (young man, he, his, himself).",
+    "text": "I write in enthusiastic support of Mateo Silva-Gomez for doctoral study in robotic manipulation. I supervised Mateo during his nine-month research placement in tactile sensing.\n\nSilva-Gomez is an inventive young man who combines hands-on hardware skill with solid mathematical foundations. He built a custom optical tactile sensor from scratch and calibrated it himself using a six-axis force-torque reference. His results formed the core of a conference paper accepted earlier this year.\n\nI have no doubt that he will make a meaningful contribution to your research group.\n\nBest regards,\nDr Rachel Sterling\nAssociate Professor of Robotics, Example University",
+    "expectedBlackouts": [
+      { "text": "Mateo Silva-Gomez", "kind": "name" },
+      { "text": "Mateo", "kind": "name" },
+      { "text": "his", "kind": "gendered" },
+      { "text": "Silva-Gomez", "kind": "name" },
+      { "text": "young man", "kind": "gendered" },
+      { "text": "He", "kind": "gendered" },
+      { "text": "himself", "kind": "gendered" },
+      { "text": "His", "kind": "gendered" },
+      { "text": "he", "kind": "gendered" }
+    ]
+  },
+  {
+    "id": "ref-012",
+    "applicantFirstName": "Mei",
+    "applicantLastName": "Chen",
+    "refereeName": "Prof. Alistair Finch",
+    "category": "both",
+    "notes": "Short first/last name (Mei Chen, Mei, Mei's) plus gendered terms (she, her, female).",
+    "text": "I am pleased to recommend Mei Chen for the doctoral programme in heterogeneous catalysis. I supervised Mei during her final-year chemistry research project.\n\nMei's experimental discipline is exemplary. She mastered operando infrared spectroscopy quickly and kept meticulous laboratory notebooks that made her kinetic fits straightforward to audit. As one of the top female undergraduates in our department this year, she balances independence with a collaborative attitude during weekly group meetings.\n\nI recommend her application strongly.\n\nYours sincerely,\nProf. Alistair Finch\nDepartment of Chemistry, St Jude College of Science",
+    "expectedBlackouts": [
+      { "text": "Mei Chen", "kind": "name" },
+      { "text": "Mei", "kind": "name" },
+      { "text": "her", "kind": "gendered" },
+      { "text": "Mei's", "kind": "name" },
+      { "text": "She", "kind": "gendered" },
+      { "text": "her", "kind": "gendered" },
+      { "text": "female", "kind": "gendered" },
+      { "text": "she", "kind": "gendered" },
+      { "text": "her", "kind": "gendered" }
+    ]
+  },
+  {
+    "id": "ref-013",
+    "applicantFirstName": "Chidi",
+    "applicantLastName": "Okafor",
+    "refereeName": "Dr Beatrice Holm",
+    "category": "both",
+    "notes": "Full name, possessive surname (Okafor's), Mr, and pronouns he/him/his.",
+    "text": "I am happy to provide a reference for Chidi Okafor, who completed an MSc in Renewable Energy Systems under my academic guidance.\n\nOkafor's dissertation examined grid-forming inverter stability under weak-grid fault conditions. He designed a hardware-in-the-loop test bench and documented his findings with admirable rigour. In seminars, I frequently invited him to critique recent IEEE papers, and Mr Okafor consistently identified subtle modelling assumptions that other students overlooked.\n\nI endorse this application without reservation.\n\nSincerely,\nDr Beatrice Holm\nSenior Lecturer in Power Systems, Riverton University",
+    "expectedBlackouts": [
+      { "text": "Chidi Okafor", "kind": "name" },
+      { "text": "Okafor's", "kind": "name" },
+      { "text": "He", "kind": "gendered" },
+      { "text": "his", "kind": "gendered" },
+      { "text": "him", "kind": "gendered" },
+      { "text": "Mr", "kind": "gendered" },
+      { "text": "Okafor", "kind": "name" }
+    ]
+  },
+  {
+    "id": "ref-014",
+    "applicantFirstName": "Elena",
+    "applicantLastName": "Petrova",
+    "refereeName": "Prof. Samuel Adebayo",
+    "category": "both",
+    "notes": "Full name, Ms + surname, woman, she/her/hers.",
+    "text": "I write to offer my strongest support for Elena Petrova in applying for doctoral funding in formal verification. I supervised Ms Petrova during her MSc dissertation on type-level proofs for concurrent Rust libraries.\n\nShe is a thoughtful woman with genuine intellectual curiosity. Among the twenty dissertations submitted to our verification group over the past three years, hers stood out for the elegance of its mechanised Lean proofs. Her presentation at our autumn colloquium drew praise from visiting faculty.\n\nI recommend this candidate enthusiastically.\n\nKind regards,\nProf. Samuel Adebayo\nProfessor of Programming Languages, Example University",
+    "expectedBlackouts": [
+      { "text": "Elena Petrova", "kind": "name" },
+      { "text": "Ms", "kind": "gendered" },
+      { "text": "Petrova", "kind": "name" },
+      { "text": "her", "kind": "gendered" },
+      { "text": "She", "kind": "gendered" },
+      { "text": "woman", "kind": "gendered" },
+      { "text": "hers", "kind": "gendered" },
+      { "text": "Her", "kind": "gendered" }
+    ]
+  },
+  {
+    "id": "ref-015",
+    "applicantFirstName": "Callum",
+    "applicantLastName": "Ward",
+    "refereeName": "Prof. Arthur Pendelton",
+    "category": "trap",
+    "notes": "Pure false-positive trap: applicant surname 'Ward' appears only inside unrelated words (award, toward, forward, straightforward, afterward). Gender-neutral wording; referee name in sign-off must not be blacked out.",
+    "text": "I am pleased to support this applicant for the doctoral award in computational mechanics. I have supervised the candidate's research project over the past academic year.\n\nThe candidate made steady progress toward a scalable finite-volume solver for multiphase flows. Although the underlying equations were not straightforward to discretise, they pushed the implementation forward with calm persistence and validated every conservation law. Afterward, they documented the benchmark suite clearly so that incoming researchers could reproduce all figures.\n\nThey are well prepared for PhD study and I recommend the application strongly.\n\nYours sincerely,\nProf. Arthur Pendelton\nDepartment of Mechanical Engineering, Example University",
+    "expectedBlackouts": []
+  },
+  {
+    "id": "ref-016",
+    "applicantFirstName": "Grace",
+    "applicantLastName": "Lin",
+    "refereeName": "Dr Miriam Al-Khoury",
+    "category": "trap",
+    "notes": "Pure false-positive trap: applicant surname 'Lin' appears only inside unrelated words (linear, nonlinear, pipeline, online, baseline, outlined). Gender-neutral wording; referee sign-off must not be blacked out.",
+    "text": "I warmly endorse the candidate for admission to the PhD programme in statistical machine learning. I supervised the applicant's MSc research project during the past year.\n\nThe applicant built an end-to-end data processing pipeline comparing linear and nonlinear dimensionality reduction methods against a strong kernel baseline. They outlined each experimental control in advance and deployed an online diagnostic dashboard to monitor convergence across random seeds. Their work was thorough, reproducible, and clearly written.\n\nI recommend the candidate without hesitation.\n\nBest regards,\nDr Miriam Al-Khoury\nSenior Lecturer in Data Science, Northbridge University\nm.alkhoury@example.com",
+    "expectedBlackouts": []
+  },
+  {
+    "id": "ref-017",
+    "applicantFirstName": "Jonas",
+    "applicantLastName": "Bergman",
+    "refereeName": "Prof. Richard Halstead",
+    "category": "trap",
+    "notes": "Pure false-positive trap: gendered pronouns ('his', 'her', 'she') refer strictly to other professors/supervisors, not the applicant. Applicant is referred to neutrally as 'the candidate'/'they'.",
+    "text": "I am delighted to write in support of this candidate for doctoral study in quantum information processing. I taught the applicant in two postgraduate physics modules and co-supervised their summer placement.\n\nDuring the placement, the candidate worked closely with Prof. Victor Morales in his group on trapped-ion gate calibration, and subsequently collaborated with Dr Evelyn Cho in her laboratory, where she leads the cryogenic optics programme. Both collaborators remarked on how quickly the candidate absorbed unfamiliar experimental apparatus and how cleanly they analysed error syndromes.\n\nThe applicant is ready for independent doctoral research and has my full support.\n\nYours faithfully,\nProf. Richard Halstead\nProfessor of Experimental Physics, Westmere Institute of Technology",
+    "expectedBlackouts": []
+  },
+  {
+    "id": "ref-018",
+    "applicantFirstName": "Hannah",
+    "applicantLastName": "Ward",
+    "refereeName": "Dr Tobias Kruger",
+    "category": "trap",
+    "notes": "Mixed trap and real blackouts: 'award'/'toward' (substring traps) and 'her group' (referring to Prof. Claire Dawson) must NOT be blacked out, while 'Hannah Ward', 'she', and 'her' (referring to the applicant) MUST be blacked out.",
+    "text": "I am pleased to recommend Hannah Ward for a doctoral award in synthetic biology. During her final year, the candidate worked on a joint project hosted partly by Prof. Claire Dawson in her group.\n\nToward the end of the project, she redesigned the fluorescence assay to eliminate background drift and produced a reproducible protocol that both laboratories now use. Her statistical analysis was rigorous and well presented.\n\nI support this application strongly.\n\nSincerely,\nDr Tobias Kruger\nReader in Biochemical Engineering, Example University",
+    "expectedBlackouts": [
+      { "text": "Hannah Ward", "kind": "name" },
+      { "text": "her", "kind": "gendered" },
+      { "text": "she", "kind": "gendered" },
+      { "text": "Her", "kind": "gendered" }
+    ]
+  },
+  {
+    "id": "ref-019",
+    "applicantFirstName": "Kai",
+    "applicantLastName": "Lin",
+    "refereeName": "Prof. Victor Morales",
+    "category": "trap",
+    "notes": "Mixed trap and real blackouts: 'linear'/'pipeline'/'collinear' (substring traps) and 'in his group' (referring to Prof. Owen Gallagher) must NOT be blacked out, while 'Kai', 'he', and 'his' (referring to the applicant) MUST be blacked out.",
+    "text": "I write to support Kai in applying for a PhD studentship in computational imaging. Prior to joining my module, the applicant spent a summer with Prof. Owen Gallagher in his group, building a calibration pipeline for hyperspectral cameras.\n\nIn my course, he tackled a challenging inverse problem involving collinear sensor arrays and linear regularisation priors. His final report was exceptionally clear, and he showed strong independent judgement when evaluating trade-offs between reconstruction speed and noise amplification.\n\nI recommend this candidate highly.\n\nKind regards,\nProf. Victor Morales\nDepartment of Computer Vision, Riverton University",
+    "expectedBlackouts": [
+      { "text": "Kai", "kind": "name" },
+      { "text": "he", "kind": "gendered" },
+      { "text": "His", "kind": "gendered" },
+      { "text": "he", "kind": "gendered" }
+    ]
+  },
+  {
+    "id": "ref-020",
+    "applicantFirstName": "Zara",
+    "applicantLastName": "Hussain",
+    "refereeName": "Dr Catherine Brooks",
+    "category": "clean",
+    "notes": "Completely clean reference in autonomous robotics using gender-neutral language and no applicant name.",
+    "text": "I am pleased to provide a reference in support of this applicant for doctoral study in autonomous systems. I supervised the candidate's MEng individual project over two terms.\n\nThe applicant formulated a real-time motion planning algorithm for cluttered indoor environments and validated the method on a mobile robot platform. They demonstrated strong mathematical intuition, wrote clean and modular C++ code, and handled hardware setbacks calmly. In group meetings, they asked perceptive questions and offered constructive suggestions to peers.\n\nI rank the candidate within the top ten percent of graduates I have supervised and recommend the application without reservation.\n\nYours sincerely,\nDr Catherine Brooks\nAssociate Professor of Autonomous Systems, Example University\nc.brooks@example.com",
+    "expectedBlackouts": []
+  },
+  {
+    "id": "ref-021",
+    "applicantFirstName": "Lucas",
+    "applicantLastName": "Moretti",
+    "refereeName": "Prof. Jeremy Abbott",
+    "category": "clean",
+    "notes": "Completely clean reference in quantum optics using 'the candidate' and 'they/them/their'.",
+    "text": "I write with enthusiasm to support the candidate's application for PhD funding in experimental quantum optics. I have taught the applicant in two advanced laboratory modules and supervised their final-year dissertation.\n\nThe candidate built and aligned an interferometric setup to measure squeezed light states with minimal supervision. When phase noise degraded visibility, they traced the source to acoustic coupling in the optical table and implemented an effective damping solution. Their thesis was concise, mathematically sound, and clearly illustrated, and I was impressed by how thoughtfully they defended their error analysis.\n\nI give this application my highest recommendation.\n\nBest regards,\nProf. Jeremy Abbott\nDepartment of Physics, St Jude College of Science",
+    "expectedBlackouts": []
+  },
+  {
+    "id": "ref-022",
+    "applicantFirstName": "Freya",
+    "applicantLastName": "Lindholm",
+    "refereeName": "Dr Ananya Deshmukh",
+    "category": "clean",
+    "notes": "Completely clean reference in tissue mechanics using 'the student' and 'they/their'.",
+    "text": "It is a pleasure to recommend this student for admission to the doctoral programme in biomedical engineering. I supervised the student's MSc research dissertation on viscoelastic modelling of soft biological tissues.\n\nThe student combined uniaxial tensile testing with inverse finite-element fitting to characterise anisotropic hydrogels. They managed experimental schedules efficiently, kept exemplary lab records, and critically evaluated the limitations of hyperelastic constitutive models. Their writing is precise and publication-ready.\n\nThis applicant possesses both the technical depth and the persistence needed to excel in doctoral research.\n\nSincerely,\nDr Ananya Deshmukh\nSenior Lecturer in Biomechanics, Northbridge University",
+    "expectedBlackouts": []
+  },
+  {
+    "id": "ref-023",
+    "applicantFirstName": "Devon",
+    "applicantLastName": "Campbell",
+    "refereeName": "Prof. Martin Novak",
+    "category": "clean",
+    "notes": "Completely clean reference in electrochemistry using 'the applicant' and 'they/their'.",
+    "text": "I am happy to support the applicant's candidacy for a funded PhD position in energy storage materials. I served as academic advisor and research project supervisor during the applicant's final year.\n\nThe applicant investigated solid-electrolyte interphase formation in sodium-ion cells using electrochemical impedance spectroscopy. They planned systematic control experiments, interpreted Nyquist plots with maturity, and collaborated seamlessly with postdoctoral researchers in the glovebox facility. Their final presentation was well paced and demonstrated a thorough grasp of the literature.\n\nI recommend the applicant strongly for doctoral training.\n\nYours faithfully,\nProf. Martin Novak\nChair of Electrochemistry, Westmere Institute of Technology",
+    "expectedBlackouts": []
+  },
+  {
+    "id": "ref-024",
+    "applicantFirstName": "Sora",
+    "applicantLastName": "Watanabe",
+    "refereeName": "Dr Philippa Grant",
+    "category": "clean",
+    "notes": "Completely clean reference in statistical inference using 'the candidate' and 'they/their'.",
+    "text": "I warmly support this candidate's application for doctoral research in computational statistics. I taught the candidate in graduate-level Bayesian inference and supervised their MSc dissertation.\n\nThe candidate developed an adaptive sequential Monte Carlo sampler for high-dimensional state-space models and proved key ergodicity properties under mild regularity assumptions. They verified theoretical bounds with careful simulation studies and released clean, well-documented code. Throughout the year, they showed intellectual independence, humility in accepting feedback, and clear scientific communication.\n\nI have every confidence that the candidate will succeed at doctoral level.\n\nKind regards,\nDr Philippa Grant\nReader in Statistics, Example University",
+    "expectedBlackouts": []
+  }
+]

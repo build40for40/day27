@@ -1,0 +1,101 @@
+export type SpanKind = 'name' | 'gendered';
+export type SpanSource = 'exact-name' | 'ai';
+
+export interface BlackoutSpan {
+  id: string;
+  start: number;
+  end: number;
+  text: string;
+  kind: SpanKind;
+  source: SpanSource;
+  reason: string;
+}
+
+export type ReviewStatus = 'pending' | 'approved' | 'cleared';
+
+export interface ReviewItem {
+  id: string;
+  applicationId: number;
+  applicationRef?: string;
+  taskId: number;
+  questionId: string;
+  taskUpdatedAt: string;
+  applicantName: string;
+  refereeName?: string;
+  originalText: string;
+  spans: BlackoutSpan[];
+  status: ReviewStatus;
+}
+
+export type SpanDecision = 'pending' | 'accepted' | 'rejected';
+
+export interface WorkingSpan {
+  id: string;
+  start: number;
+  end: number;
+  text: string;
+  kind: SpanKind;
+  source: SpanSource | 'manual';
+  reason: string;
+  decision: SpanDecision;
+}
+
+export interface HealthResponse {
+  ok: boolean;
+  mode: 'live' | 'mock';
+  provider: string;
+  model: string;
+  programName: string;
+}
+
+export interface ScanStartResponse {
+  jobId: string;
+}
+
+export type ScanState = 'idle' | 'running' | 'done' | 'error';
+
+export interface ScanStatusResponse {
+  state: ScanState;
+  scanned: number;
+  total: number;
+  flagged: number;
+  skipped: number;
+  error?: string;
+}
+
+export interface ReferencesResponse {
+  items: ReviewItem[];
+}
+
+export interface ApproveSpanInput {
+  start: number;
+  end: number;
+  text: string;
+  kind: SpanKind;
+  reason?: string;
+}
+
+export interface ApproveRequestBody {
+  spans: ApproveSpanInput[];
+  adminName?: string;
+}
+
+export interface ApproveResponse {
+  ok: boolean;
+  redactedText: string;
+  noteId?: number | string;
+}
+
+export interface SkipResponse {
+  ok: boolean;
+  noteId?: number | string;
+}
+
+export type FilterTab = 'pending' | 'approved' | 'cleared' | 'all';
+
+export interface ToastMessage {
+  id: string;
+  kind: 'success' | 'error' | 'info';
+  title: string;
+  detail?: string;
+}

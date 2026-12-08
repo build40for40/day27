@@ -1,0 +1,110 @@
+import type { BlackoutSpan, ResolvedModel, SpanKind } from '@day27/checker';
+
+export type ReviewStatus = 'pending' | 'approved' | 'cleared';
+
+export interface ReviewItem {
+  id: string;
+  applicationId: number;
+  applicationRef?: string;
+  taskId: number;
+  questionId: string;
+  taskUpdatedAt: string;
+  applicantName: string;
+  refereeName?: string;
+  originalText: string;
+  spans: BlackoutSpan[];
+  status: ReviewStatus;
+}
+
+export interface HealthResponse {
+  ok: true;
+  mode: 'live' | 'mock';
+  provider: string;
+  model: string;
+  programName: string;
+}
+
+export interface ScanStartResponse {
+  jobId: string;
+}
+
+export type ScanState = 'idle' | 'running' | 'done' | 'error';
+
+export interface ScanStatusResponse {
+  state: ScanState;
+  scanned: number;
+  total: number;
+  flagged: number;
+  skipped: number;
+  error?: string;
+}
+
+export interface ReferencesResponse {
+  items: ReviewItem[];
+}
+
+export interface ApproveSpanInput {
+  start: number;
+  end: number;
+  text: string;
+  kind: SpanKind;
+  reason?: string;
+}
+
+export interface ApproveRequestBody {
+  spans: ApproveSpanInput[];
+  adminName?: string;
+}
+
+export interface ApproveResponse {
+  ok: true;
+  redactedText: string;
+  noteId?: number | string;
+}
+
+export interface SkipRequestBody {
+  adminName?: string;
+}
+
+export interface SkipResponse {
+  ok: true;
+  noteId?: number | string;
+}
+
+export interface FixtureReference {
+  id: string;
+  applicantFirstName: string;
+  applicantLastName: string;
+  refereeName: string;
+  category: 'name' | 'gendered' | 'both' | 'trap' | 'clean';
+  notes: string;
+  text: string;
+  expectedBlackouts: Array<{
+    text: string;
+    kind: SpanKind;
+  }>;
+}
+
+export interface ServerConfig {
+  host: string;
+  port: number;
+  mockMode: boolean;
+  programName: string;
+  defaultAdminName: string;
+  resolvedModel: ResolvedModel;
+  scanConcurrency: number;
+  repoRoot: string;
+  envFilePath: string;
+  clientDistDir: string;
+  fixturesPath: string;
+}
+
+export class HttpError extends Error {
+  readonly statusCode: number;
+
+  constructor(statusCode: number, message: string) {
+    super(message);
+    this.name = 'HttpError';
+    this.statusCode = statusCode;
+  }
+}
