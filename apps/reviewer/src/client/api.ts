@@ -7,6 +7,7 @@ import type {
   ReferencesResponse,
   ScanStartResponse,
   ScanStatusResponse,
+  ScanStopResponse,
   SelectProgramResponse,
   SkipResponse,
 } from './types';
@@ -63,6 +64,12 @@ export function selectProgram(
 
 export function startScan(): Promise<ScanStartResponse> {
   return requestJson<ScanStartResponse>('/api/scan', {
+    method: 'POST',
+  });
+}
+
+export function stopScan(): Promise<ScanStopResponse> {
+  return requestJson<ScanStopResponse>('/api/scan/stop', {
     method: 'POST',
   });
 }
