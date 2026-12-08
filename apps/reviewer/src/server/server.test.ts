@@ -867,13 +867,10 @@ describe('HTTP error handling and static SPA serving', () => {
     });
     expect(approve.status).toBe(200);
     const { redactedText } = approve.json<ApproveResponse>();
-    expect(patchTaskSpy).toHaveBeenCalledWith(
-      301,
-      2023267,
-      { DTH7sv69Iu: redactedText },
-      undefined,
-      { programId: 2, programName: 'UCL Doc School - Test' },
-    );
+    // Nested recommendation tasks must NOT call patchTask (Apply's task PATCH
+    // only mutates the outer container task, leaving recommendations[] untouched).
+    expect(patchTaskSpy).not.toHaveBeenCalled();
+    expect(redactedText).toContain('█████');
     expect(parseAuditNote(notes[0]!.content)?.metadata.recommendationId).toBe(71);
 
     // A rescan skips the approved referee but still offers the other one.
