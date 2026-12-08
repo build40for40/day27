@@ -1,4 +1,4 @@
-import { MockLanguageModelV1 } from 'ai/test';
+import { MockLanguageModelV4 } from 'ai/test';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_AI_MODEL,
@@ -54,7 +54,7 @@ describe('provider factory', () => {
   });
 
   it('accepts any raw Vercel AI SDK LanguageModel directly', () => {
-    const customModel = new MockLanguageModelV1({
+    const customModel = new MockLanguageModelV4({
       modelId: 'my-custom-local-model',
     });
 
