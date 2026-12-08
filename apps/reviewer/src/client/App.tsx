@@ -472,29 +472,17 @@ export function App() {
     setIsEditingText(false);
   }, [selectedItem]);
 
-  const handleAcceptAllNameMatches = useCallback(() => {
-    const pendingNameCount = currentSpans.filter(
-      (s) =>
-        s.decision === 'pending' &&
-        (s.source === 'exact-name' || s.kind === 'name'),
-    ).length;
-
-    if (pendingNameCount === 0) {
+  // Black out every name and gendered word Clara found here. Kept ones stay kept.
+  const handleAcceptAllSuggestions = useCallback(() => {
+    const pendingCount = currentSpans.filter((s) => s.decision === 'pending').length;
+    if (pendingCount === 0) {
       return;
     }
 
     updateCurrentSpans((spans) =>
-      spans.map((s) =>
-        s.decision === 'pending' &&
-        (s.source === 'exact-name' || s.kind === 'name')
-          ? { ...s, decision: 'accepted' }
-          : s,
-      ),
+      spans.map((s) => (s.decision === 'pending' ? { ...s, decision: 'accepted' } : s)),
     );
-    pushToast(
-      'info',
-      `Blacked out ${pendingNameCount} ${pendingNameCount === 1 ? 'name' : 'names'}`,
-    );
+    pushToast('info', `Blacked out ${pendingCount} ${pendingCount === 1 ? 'mark' : 'marks'}`);
   }, [currentSpans, updateCurrentSpans, pushToast]);
 
   const handleDeleteSpan = useCallback(
@@ -987,7 +975,7 @@ export function App() {
           onSelectSpan={setSelectedSpanId}
           onToggleSpan={handleToggleSpan}
           onSetDecision={handleSetDecision}
-          onAcceptAllNameMatches={handleAcceptAllNameMatches}
+          onAcceptAllSuggestions={handleAcceptAllSuggestions}
           onDeleteSpan={handleDeleteSpan}
           onSelectionChange={setPendingSelection}
           onAddSelectionSpan={handleAddSelectionSpan}

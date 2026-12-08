@@ -20,7 +20,7 @@ interface ReviewPaneProps {
   onSelectSpan: (spanId: string) => void;
   onToggleSpan: (spanId: string) => void;
   onSetDecision: (spanId: string, decision: SpanDecision) => void;
-  onAcceptAllNameMatches: () => void;
+  onAcceptAllSuggestions: () => void;
   onDeleteSpan: (spanId: string) => void;
   onSelectionChange: (selection: TextSelectionRange | null) => void;
   onAddSelectionSpan: (selection: TextSelectionRange, kind: SpanKind) => void;
@@ -81,7 +81,7 @@ export function ReviewPane({
   onSelectSpan,
   onToggleSpan,
   onSetDecision,
-  onAcceptAllNameMatches,
+  onAcceptAllSuggestions,
   onDeleteSpan,
   onSelectionChange,
   onAddSelectionSpan,
@@ -115,10 +115,6 @@ export function ReviewPane({
   const acceptedSpans = spans.filter((s) => s.decision === 'accepted');
   const hasOwnVersion = editedText !== undefined;
   const canSend = hasOwnVersion || acceptedSpans.length > 0;
-  const pendingNameMatches = spans.filter(
-    (s) =>
-      s.decision === 'pending' && (s.source === 'exact-name' || s.kind === 'name'),
-  );
   const pendingCount = spans.filter((s) => s.decision === 'pending').length;
   const refLabel = item.applicationRef || `Application #${item.applicationId}`;
 
@@ -178,14 +174,12 @@ export function ReviewPane({
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={onAcceptAllNameMatches}
-                disabled={pendingNameMatches.length === 0 || isSubmitting}
-                title="Black out every name I found in this reference"
+                onClick={onAcceptAllSuggestions}
+                disabled={pendingCount === 0 || isSubmitting}
+                title="Black out every name and gendered word I found. Anything you kept stays"
               >
-                Black out every name
-                {pendingNameMatches.length > 0 && (
-                  <span className="btn-badge">{pendingNameMatches.length}</span>
-                )}
+                Black out names and gender
+                {pendingCount > 0 && <span className="btn-badge">{pendingCount}</span>}
               </button>
             )}
 
@@ -305,9 +299,6 @@ export function ReviewPane({
       </div>
 
       <footer className="shortcut-bar" aria-label="Keyboard shortcuts">
-        <span>
-          <kbd>↑</kbd> <kbd>↓</kbd> previous and next reference
-        </span>
         <span>
           <kbd>←</kbd> <kbd>→</kbd> previous and next mark
         </span>
