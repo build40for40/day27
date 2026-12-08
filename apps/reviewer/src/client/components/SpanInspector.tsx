@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { findNearestOccurrence, suggestReplacement } from '../spans';
-import { Pencil } from './Pencil';
+import { findNearestOccurrence } from '../spans';
 import type { SpanDecision, SpanKind, WorkingSpan } from '../types';
 
 interface SpanInspectorProps {
@@ -8,7 +7,6 @@ interface SpanInspectorProps {
   spans: WorkingSpan[];
   selectedSpanId: string | null;
   editingSpanId: string | null;
-  rewritingSpanId: string | null;
   readOnly: boolean;
   onSelectSpan: (spanId: string) => void;
   onSetDecision: (spanId: string, decision: SpanDecision) => void;
@@ -19,9 +17,6 @@ interface SpanInspectorProps {
     updates: { start: number; end: number; text: string; kind: SpanKind; reason: string },
   ) => void;
   onDeleteSpan: (spanId: string) => void;
-  onStartRewrite: (spanId: string) => void;
-  onCancelRewrite: () => void;
-  onSaveRewrite: (spanId: string, replacement: string) => void;
 }
 
 export function SpanInspector({
@@ -29,7 +24,6 @@ export function SpanInspector({
   spans,
   selectedSpanId,
   editingSpanId,
-  rewritingSpanId,
   readOnly,
   onSelectSpan,
   onSetDecision,
@@ -37,29 +31,8 @@ export function SpanInspector({
   onCancelEdit,
   onSaveEdit,
   onDeleteSpan,
-  onStartRewrite,
-  onCancelRewrite,
-  onSaveRewrite,
 }: SpanInspectorProps) {
   const editingSpan = spans.find((s) => s.id === editingSpanId) ?? null;
-  const rewritingSpan = spans.find((s) => s.id === rewritingSpanId) ?? null;
-  const [draftReplacement, setDraftReplacement] = useState('');
-
-  useEffect(() => {
-    if (rewritingSpan) {
-      setDraftReplacement(rewritingSpan.replacement ?? suggestReplacement(rewritingSpan));
-    }
-    // Only reset the draft when a different span opens, not on every edit
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rewritingSpan?.id]);
-
-  const handleSubmitRewrite = (e: FormEvent) => {
-    e.preventDefault();
-    if (!rewritingSpan || !draftReplacement.trim()) {
-      return;
-    }
-    onSaveRewrite(rewritingSpan.id, draftReplacement.trim());
-  };
 
   const [draftStart, setDraftStart] = useState(0);
   const [draftEnd, setDraftEnd] = useState(0);
@@ -152,15 +125,14 @@ export function SpanInspector({
 
       {spans.length === 0 ? (
         <div className="inspector-empty">
-          I didn't find anything to black out. Select any text to black it out or rewrite it
-          yourself, or press <strong>All clear</strong>.
+          I didn't find anything to black out. Select any text to black it out, press{' '}
+          <strong>Edit the text</strong> to change it yourself, or press <strong>All clear</strong>.
         </div>
       ) : (
         <ul className="span-list">
           {spans.map((span, index) => {
             const isSelected = span.id === selectedSpanId;
             const isEditing = span.id === editingSpanId;
-            const isRewriting = span.id === rewritingSpanId;
             const isRewritten = span.decision === 'accepted' && span.replacement !== undefined;
 
             return (
@@ -206,48 +178,7 @@ export function SpanInspector({
                 </div>
                 <div className="span-reason">{span.reason}</div>
 
-                {isRewriting && !readOnly ? (
-                  <form
-                    className="span-editor span-rewriter"
-                    onSubmit={handleSubmitRewrite}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <label className="editor-field">
-                      <span className="editor-label">
-                        Write “{span.text}” as
-                      </span>
-                      <input
-                        type="text"
-                        className="editor-input"
-                        value={draftReplacement}
-                        maxLength={200}
-                        onChange={(e) => setDraftReplacement(e.target.value)}
-                        autoFocus
-                        onFocus={(e) => e.currentTarget.select()}
-                      />
-                    </label>
-                    <p className="editor-hint">
-                      Reviewers see your words instead of █████. The original stays in the
-                      private note.
-                    </p>
-                    <div className="editor-actions">
-                      <button
-                        type="submit"
-                        className="btn btn-xs btn-primary"
-                        disabled={!draftReplacement.trim()}
-                      >
-                        Use my words
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-xs btn-ghost"
-                        onClick={onCancelRewrite}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                ) : isEditing && !readOnly ? (
+                {isEditing && !readOnly ? (
                   <form
                     className="span-editor"
                     onSubmit={handleSubmitEdit}
@@ -387,16 +318,6 @@ export function SpanInspector({
                         }}
                       >
                         Keep <kbd>r</kbd>
-                      </button>
-                      <button
-                        type="button"
-                        className={`btn btn-xs ${isRewritten ? 'btn-accept-active' : 'btn-ghost'}`}
-                        onClick={() => {
-                          onSelectSpan(span.id);
-                          onStartRewrite(span.id);
-                        }}
-                      >
-                        <Pencil /> Rewrite <kbd>w</kbd>
                       </button>
                       <button
                         type="button"

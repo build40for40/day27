@@ -15,7 +15,7 @@ import { ReferenceRail } from './components/ReferenceRail';
 import { ReviewPane } from './components/ReviewPane';
 import { ToastContainer } from './components/Toast';
 import { TopBar } from './components/TopBar';
-import { createManualSpanId, hasNeutralWord, sortSpans, toWorkingSpans } from './spans';
+import { applyBlackouts, createManualSpanId, sortSpans, toWorkingSpans } from './spans';
 import type {
   ApproveSpanInput,
   FilterTab,
@@ -94,12 +94,13 @@ export function App() {
   >({});
   const [selectedSpanId, setSelectedSpanId] = useState<string | null>(null);
   const [editingSpanId, setEditingSpanId] = useState<string | null>(null);
-  const [rewritingSpanId, setRewritingSpanId] = useState<string | null>(null);
+  // The admin's own version of a whole reference, written in the editor
+  const [editedTextByItem, setEditedTextByItem] = useState<Record<string, string>>({});
+  const [isEditingText, setIsEditingText] = useState(false);
   const [sendAllProgress, setSendAllProgress] = useState<{
     done: number;
     total: number;
   } | null>(null);
-  const [previewBlackout, setPreviewBlackout] = useState(false);
   const [pendingSelection, setPendingSelection] =
     useState<TextSelectionRange | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -326,9 +327,8 @@ export function App() {
   // Reset per-item transient UI state when switching items
   useEffect(() => {
     setEditingSpanId(null);
-    setRewritingSpanId(null);
+    setIsEditingText(false);
     setPendingSelection(null);
-    setPreviewBlackout(false);
     if (selectedItem) {
       const spans = workingSpansByItem[selectedItem.id] ?? toWorkingSpans(selectedItem);
       setSelectedSpanId(spans[0]?.id ?? null);
@@ -411,73 +411,46 @@ export function App() {
       updateCurrentSpans((spans) =>
         spans.map((s) => {
           if (s.id !== spanId) return s;
-          // "Black out" and "Keep" both drop any words written with the pencil
-          const { replacement: _dropped, ...rest } = s;
-          return { ...rest, decision };
+          return { ...s, decision };
         }),
       );
-      setRewritingSpanId((prev) => (prev === spanId ? null : prev));
     },
     [updateCurrentSpans],
   );
 
-  const handleStartRewrite = useCallback((spanId: string) => {
-    setPreviewBlackout(false);
-    setEditingSpanId(null);
-    setSelectedSpanId(spanId);
-    setRewritingSpanId(spanId);
-  }, []);
 
-  const handleSaveRewrite = useCallback(
-    (spanId: string, replacement: string) => {
-      updateCurrentSpans((spans) =>
-        spans.map((s) =>
-          s.id === spanId ? { ...s, replacement, decision: 'accepted' } : s,
-        ),
-      );
-      setRewritingSpanId(null);
-      setSelectedSpanId(spanId);
-    },
-    [updateCurrentSpans],
-  );
-
-  const handleRewriteSelection = useCallback(
-    (selection: TextSelectionRange) => {
-      const id = createManualSpanId();
-      const kind: SpanKind = hasNeutralWord(selection.text) ? 'gendered' : 'name';
-      const newSpan: WorkingSpan = {
-        id,
-        start: selection.start,
-        end: selection.end,
-        text: selection.text,
-        kind,
-        source: 'manual',
-        reason: 'Rewritten by hand',
-        decision: 'pending',
-      };
-      updateCurrentSpans((spans) => [...spans, newSpan]);
-      setPendingSelection(null);
-      window.getSelection()?.removeAllRanges();
-      handleStartRewrite(id);
-    },
-    [updateCurrentSpans, handleStartRewrite],
-  );
-
-  const handleCancelRewrite = useCallback(() => {
-    // A selection opened for rewriting that never got words goes away again
-    updateCurrentSpans((spans) =>
-      spans.filter(
-        (s) =>
-          !(
-            s.id === rewritingSpanId &&
-            s.source === 'manual' &&
-            s.decision === 'pending' &&
-            s.replacement === undefined
-          ),
-      ),
+  const handleStartEditText = useCallback(() => {
+    if (!selectedItem || selectedItem.status !== 'pending') return;
+    const itemId = selectedItem.id;
+    // Start from Clara's blacked-out version, or carry on with the admin's own
+    setEditedTextByItem((prev) =>
+      prev[itemId] !== undefined
+        ? prev
+        : { ...prev, [itemId]: applyBlackouts(selectedItem.originalText, currentSpans) },
     );
-    setRewritingSpanId(null);
-  }, [updateCurrentSpans, rewritingSpanId]);
+    setEditingSpanId(null);
+    setPendingSelection(null);
+    setIsEditingText(true);
+  }, [selectedItem, currentSpans]);
+
+  const handleChangeEditText = useCallback(
+    (text: string) => {
+      if (!selectedItem) return;
+      const itemId = selectedItem.id;
+      setEditedTextByItem((prev) => ({ ...prev, [itemId]: text }));
+    },
+    [selectedItem],
+  );
+
+  const handleDiscardEditText = useCallback(() => {
+    if (!selectedItem) return;
+    const itemId = selectedItem.id;
+    setEditedTextByItem((prev) => {
+      const { [itemId]: _discarded, ...rest } = prev;
+      return rest;
+    });
+    setIsEditingText(false);
+  }, [selectedItem]);
 
   const handleAcceptAllNameMatches = useCallback(() => {
     const pendingNameCount = currentSpans.filter(
@@ -583,11 +556,12 @@ export function App() {
       return;
     }
     const accepted = currentSpans.filter((s) => s.decision === 'accepted');
-    if (accepted.length === 0) {
+    const editedText = editedTextByItem[selectedItem.id];
+    if (accepted.length === 0 && editedText === undefined) {
       pushToast(
         'info',
         'Nothing to send yet',
-        'Black out at least one thing, or press All clear.',
+        'Black out at least one thing, edit the text, or press All clear.',
       );
       return;
     }
@@ -596,6 +570,7 @@ export function App() {
     try {
       const res = await approveReference(selectedItem.id, {
         spans: accepted.map(toApproveSpan),
+        ...(editedText !== undefined ? { editedText } : {}),
       });
 
       const updatedItems = items.map((item) =>
@@ -608,14 +583,14 @@ export function App() {
       );
       setItems(updatedItems);
       setEditingSpanId(null);
-      setPreviewBlackout(false);
+      setIsEditingText(false);
 
       pushToast(
         'success',
         `Sent to Apply (${selectedItem.applicantName})`,
         res.noteId !== undefined
-          ? `${describeChanges(accepted)}. The original is in private note #${res.noteId}.`
-          : `${describeChanges(accepted)} and saved in Apply.`,
+          ? `${editedText !== undefined ? 'Your version went' : describeChanges(accepted)}. The original is in private note #${res.noteId}.`
+          : `${editedText !== undefined ? 'Your version went' : describeChanges(accepted)} and saved in Apply.`,
       );
       advanceToNextPending(selectedItem.id, updatedItems);
     } catch (err) {
@@ -627,6 +602,7 @@ export function App() {
   }, [
     selectedItem,
     currentSpans,
+    editedTextByItem,
     items,
     pushToast,
     advanceToNextPending,
@@ -637,11 +613,12 @@ export function App() {
       items.filter(
         (item) =>
           item.status === 'pending' &&
-          (workingSpansByItem[item.id] ?? toWorkingSpans(item)).some(
-            (s) => s.decision !== 'rejected',
-          ),
+          (editedTextByItem[item.id] !== undefined ||
+            (workingSpansByItem[item.id] ?? toWorkingSpans(item)).some(
+              (s) => s.decision !== 'rejected',
+            )),
       ),
-    [items, workingSpansByItem],
+    [items, workingSpansByItem, editedTextByItem],
   );
 
   const handleSendAll = useCallback(async () => {
@@ -652,8 +629,7 @@ export function App() {
 
     setSendAllProgress({ done: 0, total: queue.length });
     setEditingSpanId(null);
-    setRewritingSpanId(null);
-    setPreviewBlackout(false);
+    setIsEditingText(false);
 
     const sentIds = new Set<string>();
     const failures: string[] = [];
@@ -665,8 +641,10 @@ export function App() {
         .filter((s) => s.decision !== 'rejected')
         .map((s) => ({ ...s, decision: 'accepted' as const }));
       try {
+        const editedText = editedTextByItem[item.id];
         await approveReference(item.id, {
           spans: spans.map(toApproveSpan),
+          ...(editedText !== undefined ? { editedText } : {}),
         });
         sentIds.add(item.id);
         changeCount += spans.length;
@@ -703,7 +681,7 @@ export function App() {
         `${failures.slice(0, 3).join(' · ')}${failures.length > 3 ? ' · and more' : ''}. They're still in To look at.`,
       );
     }
-  }, [sendAllCandidates, sendAllProgress, workingSpansByItem, pushToast]);
+  }, [sendAllCandidates, sendAllProgress, workingSpansByItem, editedTextByItem, pushToast]);
 
   const handleSkip = useCallback(async () => {
     if (!selectedItem || selectedItem.status !== 'pending') {
@@ -723,7 +701,7 @@ export function App() {
       );
       setItems(updatedItems);
       setEditingSpanId(null);
-      setPreviewBlackout(false);
+      setIsEditingText(false);
 
       pushToast(
         'success',
@@ -749,8 +727,9 @@ export function App() {
       }
 
       if (e.key === 'Escape') {
-        if (rewritingSpanId) {
-          handleCancelRewrite();
+        if (isEditingText) {
+          // Escape closes the editor; the admin's version is kept
+          setIsEditingText(false);
         } else if (editingSpanId) {
           setEditingSpanId(null);
         } else if (pendingSelection) {
@@ -787,13 +766,6 @@ export function App() {
         return;
       }
 
-      // Preview toggle
-      if (e.key === 'p') {
-        e.preventDefault();
-        setPreviewBlackout((prev) => !prev);
-        return;
-      }
-
       // Span navigation: j (next) / k (prev)
       if (e.key === 'j' || e.key === 'k') {
         if (currentSpans.length === 0) return;
@@ -827,14 +799,10 @@ export function App() {
         return;
       }
 
-      // Rewrite the selected span, or the active text selection, in your own words
+      // Edit the whole reference by hand
       if (e.key === 'w') {
         e.preventDefault();
-        if (pendingSelection) {
-          handleRewriteSelection(pendingSelection);
-        } else if (selectedSpanId) {
-          handleStartRewrite(selectedSpanId);
-        }
+        handleStartEditText();
         return;
       }
 
@@ -859,7 +827,6 @@ export function App() {
           setPendingSelection(null);
           window.getSelection()?.removeAllRanges();
         } else if (selectedSpanId) {
-          setPreviewBlackout(false);
           setEditingSpanId(selectedSpanId);
         }
       }
@@ -874,12 +841,10 @@ export function App() {
     currentSpans,
     selectedSpanId,
     editingSpanId,
-    rewritingSpanId,
+    isEditingText,
     pendingSelection,
     handleSetDecision,
-    handleStartRewrite,
-    handleRewriteSelection,
-    handleCancelRewrite,
+    handleStartEditText,
     updateCurrentSpans,
   ]);
 
@@ -921,27 +886,23 @@ export function App() {
           spans={currentSpans}
           selectedSpanId={selectedSpanId}
           editingSpanId={editingSpanId}
-          rewritingSpanId={rewritingSpanId}
-          previewBlackout={previewBlackout}
+          editedText={selectedItem ? editedTextByItem[selectedItem.id] : undefined}
+          isEditingText={isEditingText}
           isSubmitting={isSubmitting || sendAllProgress !== null}
           pendingSelection={pendingSelection}
           onSelectSpan={setSelectedSpanId}
           onSetDecision={handleSetDecision}
           onAcceptAllNameMatches={handleAcceptAllNameMatches}
-          onTogglePreview={() => setPreviewBlackout((prev) => !prev)}
-          onStartEdit={(id) => {
-            setPreviewBlackout(false);
-            setEditingSpanId(id);
-          }}
+          onStartEdit={(id) => setEditingSpanId(id)}
           onCancelEdit={() => setEditingSpanId(null)}
           onSaveEdit={handleSaveEdit}
           onDeleteSpan={handleDeleteSpan}
           onSelectionChange={setPendingSelection}
           onAddSelectionSpan={handleAddSelectionSpan}
-          onRewriteSelection={handleRewriteSelection}
-          onStartRewrite={handleStartRewrite}
-          onCancelRewrite={handleCancelRewrite}
-          onSaveRewrite={handleSaveRewrite}
+          onStartEditText={handleStartEditText}
+          onChangeEditText={handleChangeEditText}
+          onDoneEditText={() => setIsEditingText(false)}
+          onDiscardEditText={handleDiscardEditText}
           onApprove={() => void handleApprove()}
           onSkip={() => void handleSkip()}
         />

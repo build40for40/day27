@@ -109,6 +109,11 @@ export interface ApproveSpanInput {
 export interface ApproveRequestBody {
   spans: ApproveSpanInput[];
   adminName?: string;
+  /**
+   * The admin's own version of the whole reference. When set it's written to
+   * Apply as is, and the spans only describe what Clara marked, for the note.
+   */
+  editedText?: string;
 }
 
 export interface ApproveResponse {

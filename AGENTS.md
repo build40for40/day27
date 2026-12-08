@@ -96,7 +96,7 @@ Don't record architecture, design or tech choices here until the team has made t
 - **Model: Claude, on our own Anthropic API credits** (decided 8 December 2026), instead of Mistral or UCL's Copilot. The key is the `ANTHROPIC_API_KEY` organisation secret, which already reaches this repo. Supporting other models (Mistral, Copilot) is a stretch goal for later, not part of today's build.
 - **Runs locally on the admin's laptop** (Windows), not hosted. No server, no database. Apply holds the record.
 - **UCL is OK** with reference text going to Claude.
-- **Black out, don't reword:** the applicant's name and gendered words about the applicant get `█████`. Most other identifying details are out of scope. Clara never rewords anything itself, but the admin can rewrite a word by hand with the pencil ("her" to "their"), and the private note keeps the original (8 December 2026).
+- **Black out, don't reword:** the applicant's name and gendered words about the applicant get `█████`. Most other identifying details are out of scope. Clara never rewords anything itself, but the admin can edit the whole reference by hand with the pencil (rework a sentence so a name or "her" isn't needed), trusting their judgement. What they write goes to Apply, and the private note keeps the original (8 December 2026).
 - **Send all at once** (8 December 2026): one button blacks out every suggestion the admin hasn't kept and sends every reference to Apply, one after another, after a confirm step.
 - **Leave UCL's Apply configuration alone:** no new custom fields, statuses or automations. The app records what it did in private, admin-only notes.
 - **Contact nobody:** no emails to referees or applicants, and no Apply automations.

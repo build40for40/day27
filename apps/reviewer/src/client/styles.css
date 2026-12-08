@@ -836,10 +836,68 @@ kbd {
   text-decoration-color: var(--walnut);
 }
 
+/* Blacked out looks like the final █████: a solid Ink bar. Hover, focus or
+   select it to peek at the word underneath. */
 .text-span-accepted {
   background-size: 100% 100%;
-  color: var(--oat-paper);
+  color: transparent;
   text-decoration-color: transparent;
+  transition:
+    background-size var(--ink-draw),
+    color var(--wash-fade);
+}
+
+.text-span-accepted:hover,
+.text-span-accepted:focus-visible,
+.text-span-accepted.text-span-selected {
+  color: var(--oat-paper);
+}
+
+/* Your own version of the reference */
+.edited-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--line);
+  background: var(--sage);
+  color: var(--fern-deep);
+  font: var(--text-note);
+}
+
+.edited-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.edited-warning {
+  padding: var(--space-2) var(--space-5);
+  background: var(--slip);
+  color: var(--kiln);
+  font: var(--text-note);
+}
+
+.reference-body-edited {
+  white-space: pre-wrap;
+}
+
+textarea.reference-editor {
+  display: block;
+  width: 100%;
+  min-height: 320px;
+  border: none;
+  outline: none;
+  resize: vertical;
+  background: var(--bg);
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.text-card-edited.is-editing {
+  box-shadow: 0 0 0 2px var(--fern);
 }
 
 /* The pencil: the referee's words struck through, the admin's words beside

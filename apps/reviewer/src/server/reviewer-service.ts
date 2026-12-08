@@ -128,6 +128,9 @@ function toPublicReviewItem(item: StoredReviewItem): ReviewItem {
 /** Longest hand-written replacement accepted for one span. */
 const MAX_REPLACEMENT_LENGTH = 200;
 
+/** Longest reference the admin can write by hand (a long reference is ~6,000). */
+const MAX_EDITED_TEXT_LENGTH = 30000;
+
 function summarizeBlackouts(spans: readonly ApproveSpanInput[]): string {
   if (spans.length === 0) {
     return 'No blackouts applied.';
@@ -221,9 +224,22 @@ function validateApproveBody(
     throw new HttpError(400, 'adminName must be a string.');
   }
 
+  if (
+    record.editedText !== undefined &&
+    (typeof record.editedText !== 'string' ||
+      record.editedText.trim().length === 0 ||
+      record.editedText.length > MAX_EDITED_TEXT_LENGTH)
+  ) {
+    throw new HttpError(
+      400,
+      `editedText must be non-empty text of at most ${MAX_EDITED_TEXT_LENGTH} characters.`,
+    );
+  }
+
   return {
     spans,
     ...(record.adminName !== undefined ? { adminName: record.adminName } : {}),
+    ...(typeof record.editedText === 'string' ? { editedText: record.editedText } : {}),
   };
 }
 
@@ -1103,7 +1119,9 @@ export class ReviewerService {
     }
 
     const body = validateApproveBody(rawBody, item.originalText.length);
-    const redactedText = applyBlackouts(item.originalText, body.spans);
+    // The admin's own version of the whole reference wins over the marks
+    const redactedText =
+      body.editedText ?? applyBlackouts(item.originalText, body.spans);
     const approvedBy =
       body.adminName?.trim() || this.config.defaultAdminName;
     const approvedAt = this.now().toISOString();
@@ -1121,7 +1139,10 @@ export class ReviewerService {
         approvedAt,
         blackoutCount: body.spans.length,
       },
-      summary: summarizeBlackouts(body.spans),
+      summary:
+        body.editedText !== undefined
+          ? `Edited by hand. ${summarizeBlackouts(body.spans)}`
+          : summarizeBlackouts(body.spans),
       originalText: item.originalText,
     });
 

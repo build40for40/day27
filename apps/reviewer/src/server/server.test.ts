@@ -358,10 +358,23 @@ describe('Reviewer HTTP API - live mode with mocked Apply client', () => {
     expect(note?.originalText).toBe(item.originalText);
     expect(note?.summary).toContain('rewritten as "the applicant"');
 
+    const edited = refs.items.find((i) => i.id !== item.id)!;
+    const myVersion = 'The applicant was one of the strongest students I have supervised.';
+    const editedRes = await injectRequest(handler, {
+      method: 'POST',
+      url: `/api/references/${encodeURIComponent(edited.id)}/approve`,
+      body: { spans: [], editedText: myVersion },
+    });
+    expect(editedRes.status).toBe(200);
+    expect(editedRes.json<ApproveResponse>().redactedText).toBe(myVersion);
+    const editedNote = parseAuditNote(service.getMockNotes(edited.applicationId)[0]!.content);
+    expect(editedNote?.summary).toContain('Edited by hand');
+    expect(editedNote?.originalText).toBe(edited.originalText);
+
     const tooLong = await injectRequest(handler, {
       method: 'POST',
-      url: `/api/references/${encodeURIComponent(refs.items[1]!.id)}/approve`,
-      body: { spans: [{ ...refs.items[1]!.spans[0]!, replacement: 'x'.repeat(201) }] },
+      url: `/api/references/${encodeURIComponent(refs.items[2]!.id)}/approve`,
+      body: { spans: [{ ...refs.items[2]!.spans[0]!, replacement: 'x'.repeat(201) }] },
     });
     expect(tooLong.status).toBe(400);
   });
