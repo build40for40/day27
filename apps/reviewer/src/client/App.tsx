@@ -434,12 +434,14 @@ export function App() {
     }
   }, [pushToast]);
 
+  // Black out and Keep (pills, b and k): pick one, switch, or press again to clear
   const handleSetDecision = useCallback(
     (spanId: string, decision: SpanDecision) => {
       updateCurrentSpans((spans) =>
         spans.map((s) => {
           if (s.id !== spanId) return s;
-          return { ...s, decision };
+          // Pressing the same choice again undoes it: back to undecided
+          return { ...s, decision: s.decision === decision ? 'pending' : decision };
         }),
       );
     },
