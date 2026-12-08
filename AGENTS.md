@@ -78,7 +78,7 @@ Context from Superthread page 207 (`Day 27 - plan & brief`):
 
 ### Next steps
 
-- Research the SurveyMonkey Apply API (see Superthread page 209, `Day 27 - SurveyMonkey Apply API research`).
+- Research the SurveyMonkey Apply API: done. See [`docs/surveymonkey-apply-api.md`](docs/surveymonkey-apply-api.md), also on Superthread page 209 (`Day 27 - SurveyMonkey Apply API research`). In short: the API reads referee answers and writes fixes back (rewrite the reference, reopen the stage, set a custom-field status, add a private note). There are no webhooks, and the official spec is https://smapply.org/api/openapi.yaml.
 - Prototype pulling data via the API and running an AI anonymization check, possibly with Mistral.
 
 ## Decided
