@@ -31,6 +31,10 @@ A pnpm workspace, so the day can add artifacts without restructuring.
 
 A university PhD application pipeline (~1,000+ applications per year, ~1,600 already this year before the deadline) built on SurveyMonkey Apply is not reliably anonymized before reaching three independent academic reviewers. Transcripts (typed tables of marks), personal essays (pasted text), and references all need to be free of personal data to avoid reviewer bias. The main bottleneck is references: despite instructions telling referees to anonymize and use gender-neutral wording, roughly 150 of 1,600 applications are expected to contain applicant names or gendered language, and fixing them currently requires manual CSV exports, a Copilot check, visual false-positive filtering, mail merges, and one-by-one reopening or editing inside SurveyMonkey Apply.
 
+## Target program
+
+The SurveyMonkey Apply program we're solving for today is **UELA 27-28 UCL EPSRC Doctoral Landscape Award - Application portal**.
+
 ## What we're building
 
 TBC. Exploring a SurveyMonkey Apply API integration paired with an automated AI anonymization check (possibly using Mistral or a swappable inference API) so admins can catch and resolve unanonymized references without leaving SurveyMonkey Apply or relying on a single person's manual workflow.
