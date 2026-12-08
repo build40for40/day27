@@ -57,7 +57,8 @@ Options:
                         attempt to PATCH their recommendation tasks in Apply
   --limit <n>           Only process the first <n> fixtures
   --question-id <key>   Question ID key to write in the recommendation task data
-                        (defaults to the first existing key in task.data, or "reference")
+                        (defaults to the first existing key in task.data, or "DTH7sv69Iu",
+                        the Test program's "Your reference" field)
   --program <name>      Must equal "${ALLOWED_PROGRAM_NAME}" (any other value is rejected)
   -h, --help            Show this help message
 `);
@@ -215,13 +216,14 @@ function resolveQuestionKey(task: ApplyTask, explicitKey?: string): string {
       return keys[0];
     }
   }
-  return 'reference';
+  // The Test program's referee form keeps the letter in "Your reference".
+  return 'DTH7sv69Iu';
 }
 
 async function runDryRun(fixtures: FixtureReference[], questionId?: string): Promise<void> {
   console.log(`[dry-run] Target program (enforced): ${ALLOWED_PROGRAM_NAME}`);
   console.log(`[dry-run] Loaded ${fixtures.length} fixtures (${summarizeCategories(fixtures)})`);
-  console.log(`[dry-run] Question key override: ${questionId ?? '(auto-detect from task.data, fallback "reference")'}`);
+  console.log(`[dry-run] Question key override: ${questionId ?? '(auto-detect from task.data, fallback "DTH7sv69Iu")'}`);
   console.log('');
 
   for (const fixture of fixtures) {

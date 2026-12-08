@@ -90,6 +90,8 @@ export interface ServerConfig {
   port: number;
   mockMode: boolean;
   programName: string;
+  /** Question ids holding the reference letter (see DEFAULT_REFERENCE_FIELD_IDS). */
+  referenceFieldIds: readonly string[];
   defaultAdminName: string;
   resolvedModel: ResolvedModel;
   scanConcurrency: number;

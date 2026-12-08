@@ -107,9 +107,6 @@ How UELA's referee fields map onto Test's:
 - **Seeding Test is harder than planned.** The API can create applicants and applications, but referee answers arrive through the referee's emailed link. Fake references need referee email addresses someone can actually open, not `@example.com`.
 - **`GET .../tasks/{task_id}/files/` returns 403,** which doesn't matter here, since UELA references are forms, not uploads.
 
-## What the first build needs to change
+## How the reviewer reads it
 
-The merged reviewer (`apps/reviewer/src/server/extract.ts`) and seeding script read reference text from the referee task's `data`. On real applications that's empty, so a scan of UELA finds nothing. They need to:
-
-- read `recommendations[*]` from the second entry with the same task id, keeping only `status` 3
-- read just the reference field (`OTyPbJnihC` in UELA, `DTH7sv69Iu` in Test), not every text answer, since the others include the referee's own name and email
+`extractCompletedReferences` in `apps/reviewer/src/server/extract.ts` reads `recommendations[*]` from that second entry, keeps only `status` 3, and takes only the reference field (`OTyPbJnihC` in UELA, `DTH7sv69Iu` in Test, or `SURVEY_MONKEY_REFERENCE_FIELD_IDS`). Each referee gets their own review item and audit note, keyed by the recommendation id, because both referees share one task id. Run read-only over the first 100 UELA applications, it found 49 completed references, all from `OTyPbJnihC`.

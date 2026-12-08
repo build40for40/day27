@@ -47,6 +47,7 @@ function createTestConfig(overrides: Partial<ServerConfig> = {}): ServerConfig {
     port: 0,
     mockMode,
     programName: 'UCL Doc School - Test',
+    referenceFieldIds: ['ref_q1', 'reference_text'],
     defaultAdminName: 'Test Admin',
     resolvedModel: createModel({ provider: 'mock' }),
     scanConcurrency: 4,
@@ -667,4 +668,107 @@ describe('HTTP error handling and static SPA serving', () => {
     });
     expect(badJson.status).toBe(400);
   });
+
+  it('scans each referee in the real recommendations shape and writes back only the reference field', async () => {
+    const programs: ApplyProgram[] = [{ id: 2, name: 'UCL Doc School - Test' }];
+    const applications: ApplyApplication[] = [
+      {
+        id: 301,
+        reference_id: 'APP-301',
+        program: 2,
+        applicant: { id: 601, first_name: 'Alex', last_name: 'Example' },
+      },
+    ];
+    const recommendationTasks = [
+      { id: 2023267, type: ApplyTaskType.RECOMMENDATION, status: ApplyTaskStatus.COMPLETED, data: {} },
+      {
+        id: 2023267,
+        name: 'Fake',
+        recommendations: [
+          {
+            id: 71,
+            status: ApplyTaskStatus.COMPLETED,
+            updated_at: '2026-12-08T10:00:00Z',
+            data: {
+              maafAaoyuk: { label: 'How long', response: '2 years' },
+              DTH7sv69Iu: { label: 'Your reference', response: 'Alex Example is superb. She ran the lab.' },
+            },
+          },
+          {
+            id: 72,
+            status: ApplyTaskStatus.COMPLETED,
+            updated_at: '2026-12-08T10:30:00Z',
+            data: {
+              DTH7sv69Iu: { label: 'Your reference', response: 'I taught Alex for two years.' },
+            },
+          },
+        ],
+      },
+    ] as unknown as ApplyTask[];
+
+    const notes: ApplyNote[] = [];
+    const patchTaskSpy = vi.fn(
+      async (_appId: number, taskId: number, data: Record<string, unknown>): Promise<ApplyTask> => ({
+        id: taskId,
+        type: ApplyTaskType.RECOMMENDATION,
+        status: ApplyTaskStatus.COMPLETED,
+        data,
+      }),
+    );
+    const createNoteSpy = vi.fn(async (appId: number, input: CreateNoteInput): Promise<ApplyNote> => {
+      const note = { id: 9700 + notes.length, application: appId, content: input.content, is_private: true };
+      notes.push(note);
+      return note;
+    });
+    const client: ApplyClientLike = {
+      listPrograms: vi.fn(async () => programs),
+      listApplications: vi.fn(async () => applications),
+      listApplicationTasks: vi.fn(async () => recommendationTasks),
+      getUser: vi.fn(async () => {
+        throw new Error('the applicant name is already on the application');
+      }),
+      listNotes: vi.fn(async () => notes),
+      patchTask: patchTaskSpy,
+      createNote: createNoteSpy,
+    };
+
+    const service = new ReviewerService({
+      config: createTestConfig({ mockMode: false, referenceFieldIds: ['DTH7sv69Iu'] }),
+      applyClient: client,
+      now: () => new Date('2026-12-08T15:00:00Z'),
+    });
+    const handler = createReviewerRequestHandler(service);
+
+    await injectRequest(handler, { method: 'POST', url: '/api/scan' });
+    await service.waitForScan();
+    const refs = (await injectRequest(handler, { url: '/api/references' })).json<ReferencesResponse>();
+    const ids = refs.items.map((i) => i.id).sort();
+    expect(ids).toEqual(['301:2023267:71:DTH7sv69Iu', '301:2023267:72:DTH7sv69Iu']);
+    expect(refs.items.every((i) => !i.originalText.includes('2 years'))).toBe(true);
+
+    const first = refs.items.find((i) => i.id === '301:2023267:71:DTH7sv69Iu')!;
+    const approve = await injectRequest(handler, {
+      method: 'POST',
+      url: `/api/references/${encodeURIComponent(first.id)}/approve`,
+      body: { spans: first.spans, adminName: 'Elizabeth' },
+    });
+    expect(approve.status).toBe(200);
+    const { redactedText } = approve.json<ApproveResponse>();
+    expect(patchTaskSpy).toHaveBeenCalledWith(
+      301,
+      2023267,
+      { DTH7sv69Iu: redactedText },
+      undefined,
+      { programId: 2, programName: 'UCL Doc School - Test' },
+    );
+    expect(parseAuditNote(notes[0]!.content)?.metadata.recommendationId).toBe(71);
+
+    // A rescan skips the approved referee but still offers the other one.
+    await injectRequest(handler, { method: 'POST', url: '/api/scan' });
+    await service.waitForScan();
+    const rescan = (await injectRequest(handler, { url: '/api/scan/status' })).json<ScanStatusResponse>();
+    expect(rescan.skipped).toBe(1);
+    expect(rescan.total).toBe(1);
+  });
 });
+

@@ -90,6 +90,25 @@ export interface ApplyRecommender {
   [key: string]: unknown;
 }
 
+/**
+ * One referee's submission. `GET /api/applications/{id}/tasks/` returns the
+ * recommendation task (type 7) with empty `data`, plus a second, undocumented
+ * entry with the same task `id`, no `type` or `status`, and a `recommendations`
+ * array holding each referee's answers as `data[fieldId] = { label, response }`.
+ */
+export interface ApplyRecommendation {
+  id: number;
+  name?: string;
+  type?: ApplyTaskTypeValue;
+  status: ApplyTaskStatusValue;
+  data?: Record<string, unknown> | null;
+  stage?: number | { id: number; title?: string };
+  created_at?: string;
+  updated_at?: string;
+  completed_at?: string | null;
+  [key: string]: unknown;
+}
+
 export interface ApplyTask {
   id: number;
   name?: string;
@@ -100,6 +119,8 @@ export interface ApplyTask {
   data?: Record<string, unknown> | null;
   files?: ApplyTaskFile[];
   recommender?: ApplyRecommender | null;
+  /** Only on the undocumented second entry for a recommendation task. */
+  recommendations?: ApplyRecommendation[];
   created_at?: string;
   updated_at?: string;
   completed_at?: string | null;
