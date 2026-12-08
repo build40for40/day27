@@ -8,6 +8,8 @@ Day 27 of 40 for 40, built live on Twitch on Tuesday 8 December 2026. Work is tr
 
 Shared 40 for 40 context, services and rules live in `../AGENTS.md`.
 
+**Brand:** the reference checker is called **Clara**. Read [`brand/brand.json`](brand/brand.json) before building any UI or writing anything users will see, and use the CSS variables in [`brand/tokens.css`](brand/tokens.css).
+
 ## Layout
 
 A pnpm workspace, so the day can add artifacts without restructuring.
@@ -100,3 +102,4 @@ Don't record architecture, design or tech choices here until the team has made t
 - **Credentials:** admin OAuth2 credentials are GitHub repo secrets (`SURVEY_MONKEY_ACCESS_TOKEN`, `SURVEY_MONKEY_CLIENT_ID`, `SURVEY_MONKEY_CLIENT_SECRET`, `SURVEY_MONKEY_REFRESH_TOKEN`).
 - **Develop and demo against `UCL Doc School - Test`,** never the real UELA program, and never show real references on stream.
 - **Look and feel: no UCL colours or design** (Elizabeth, 8 December 2026), so nobody nitpicks where we get UCL's brand wrong. The tool has its own identity, and Elizabeth loves [Granola](https://www.granola.ai) as the reference: calm writing in a serif with personality, warm earthy colours, and textured, energetic backgrounds.
+- **Name: Clara** (8 December 2026), from the Latin for "clear". The idea is clarity, not policing: reviewers read the work, not the person, because names give away more than gender (ethnicity, nationality too). The skin is a sharp-eyed editor with a hand-drawn monocle as the mark, in clay and ink. Everything else is in [`brand/brand.json`](brand/brand.json).

@@ -1,0 +1,209 @@
+{
+  "version": "0.1",
+
+  "name": {
+    "app": "Clara",
+    "tagline": "Read the work, not the person",
+    "direction": "Margin Notes"
+  },
+
+  "frame": {
+    "who": "A handful of admins in UCL's doctoral school admissions team, getting curious about AI. Not designers, not developers.",
+    "what": "A local tool where Clara suggests which names and gendered words to black out in PhD references, an admin approves each one, and the clean reference goes back to SurveyMonkey Apply.",
+    "where": "A browser tab on one Windows work laptop, at a desk, open next to SurveyMonkey Apply.",
+    "when": "In batches over the weeks before the deadline, with about 150 references to fix and the clock running. Sometimes it's someone covering for the usual admin.",
+    "why": "So reviewers read the work, not the person: no names, so no guessing at gender, ethnicity or nationality. And without the CSV, Copilot and mail merge routine that only one person knows.",
+    "feeling": "Clever, like an AI insider: Clara does the sharp-eyed reading and shows its thinking, the admin makes every call"
+  },
+
+  "idea": {
+    "metaphor": "The sharp-eyed editor",
+    "summary": "Clara is a brilliant copy editor with a monocle who reads every reference before the panel does. Clara writes in clay in the margin, the admin decides in ink. Warm paper, a serif with personality and handmade marks, so an AI tool feels made by humans. It's about clarity, not policing: nobody did anything wrong, Clara just helps the reviewers see the work clearly.",
+    "never": [
+      "A scolding red pen: no red crosses, error banners or 'violation' language. Referees did nothing wrong and admins are never told off",
+      "A UCL lookalike: no UCL purples, portico, crest or banner (Elizabeth's call, so nobody nitpicks where we got UCL's brand wrong)",
+      "A copy of Granola: take its warmth, never its green, logo or illustrations",
+      "Pure white or pure black"
+    ]
+  },
+
+  "principles": {
+    "items": [
+      "Clara writes in clay, you write in ink: everything Clara suggests is clay, everything the admin has decided is ink. You can always tell the AI's thinking from a decision",
+      "Show the thinking: every suggestion carries a one-line margin note saying why (applicant's name, a pronoun about the applicant). Insider, never a black box",
+      "The reference is a manuscript: reference text is set in the serif at reading size, with room in the margin. The interface around it stays quiet",
+      "Texture lives on the frame, never behind the words: paper grain and big faded letterforms on the welcome, empty and all-clear screens only",
+      "Handmade marks, exact text: the monocle, circles and underlines look hand-drawn, but the words and blackouts are always crisp",
+      "Keyboard first, 48px for the mouse: every action has a key, and every button and input is 48px tall"
+    ]
+  },
+
+  "colour": {
+    "palette": {
+      "base": [
+        { "name": "Oat paper", "hex": "#F6F1E9", "use": "Main background everywhere, replaces white. The page the reference sits on" },
+        { "name": "Bisque", "hex": "#EDE4D6", "use": "Side panels, the reference list, alternate bands, keyboard key chips" },
+        { "name": "Linen", "hex": "#E2D6C3", "use": "Cards on Bisque, selected rows, big faded letterforms. Never under Clay or Driftwood text" }
+      ],
+      "anchor": [
+        { "name": "Ink", "hex": "#2B211C", "use": "Body text, headings, primary buttons, the blackout bar itself, the monocle mark. Replaces black. Anything the admin has decided" },
+        { "name": "Walnut", "hex": "#5A4A40", "use": "Secondary text, icons, input borders, button hover" },
+        { "name": "Driftwood", "hex": "#6E5F54", "use": "Muted text: timestamps, counts, hints. On Oat paper or Bisque only" },
+        { "name": "Stone", "hex": "#CFC3B2", "use": "Hairlines and dividers only. Never text, never an input border" }
+      ],
+      "accent": [
+        { "name": "Clay", "hex": "#A8482A", "use": "Clara's colour: the wavy underline under a suggested blackout, Clara's name in the wordmark, the count of things to look at. One or two touches per screen" },
+        { "name": "Kiln", "hex": "#8F3B21", "use": "Clay for text: margin notes, Clara's lines, links, and any text on Slip" },
+        { "name": "Slip", "hex": "#F3D5C4", "use": "The soft wash behind a suggested blackout, and the focus glow. Never a big area" }
+      ]
+    },
+    "never": [
+      "#FFFFFF and #000000",
+      "Clay or Kiln on a button: buttons are Ink, because the admin decides",
+      "Red, green or amber status colours: suggestions are clay, decisions are ink, done is a calm ink tick",
+      "Any purple or UCL blue",
+      "Clay text on Linen (4.0:1) or Driftwood text on Linen (4.3:1)"
+    ],
+    "proportions": { "base": 80, "anchor": 16, "accent": 4 },
+    "contrast": {
+      "pairs": [
+        { "text": "Ink", "on": "Oat paper", "ratio": "14.0:1", "passes": "AAA" },
+        { "text": "Ink", "on": "Bisque", "ratio": "12.5:1", "passes": "AAA" },
+        { "text": "Ink", "on": "Linen", "ratio": "11.0:1", "passes": "AAA" },
+        { "text": "Ink", "on": "Slip", "ratio": "11.3:1", "passes": "AAA" },
+        { "text": "Oat paper", "on": "Ink", "ratio": "14.0:1", "passes": "AAA (primary button)" },
+        { "text": "Oat paper", "on": "Walnut", "ratio": "7.5:1", "passes": "AAA (button hover)" },
+        { "text": "Walnut", "on": "Oat paper", "ratio": "7.5:1", "passes": "AAA" },
+        { "text": "Walnut", "on": "Bisque", "ratio": "6.7:1", "passes": "AA" },
+        { "text": "Driftwood", "on": "Oat paper", "ratio": "5.5:1", "passes": "AA" },
+        { "text": "Driftwood", "on": "Bisque", "ratio": "4.9:1", "passes": "AA" },
+        { "text": "Clay", "on": "Oat paper", "ratio": "5.2:1", "passes": "AA" },
+        { "text": "Clay", "on": "Bisque", "ratio": "4.6:1", "passes": "AA" },
+        { "text": "Kiln", "on": "Oat paper", "ratio": "6.6:1", "passes": "AA" },
+        { "text": "Kiln", "on": "Bisque", "ratio": "5.9:1", "passes": "AA" },
+        { "text": "Kiln", "on": "Slip", "ratio": "5.4:1", "passes": "AA" },
+        { "text": "Oat paper", "on": "Kiln", "ratio": "6.6:1", "passes": "AA (rare: Clara's badge)" }
+      ]
+    }
+  },
+
+  "typography": {
+    "faces": [
+      { "family": "Fraunces", "weights": [400, 500], "source": "Google Fonts", "settings": "opsz auto, SOFT 50, WONK 1 for display sizes only", "role": "Personality: titles, big numbers and the reference text itself" },
+      { "family": "Instrument Sans", "weights": [400, 500, 600], "source": "Google Fonts", "role": "The quiet interface: buttons, labels, lists, margin notes" }
+    ],
+    "scale": [
+      { "role": "Display (the all-clear count, welcome)", "face": "Fraunces", "weight": 400, "size": "56px", "lineHeight": 1.05, "tracking": "-0.02em" },
+      { "role": "Title (screen titles, applicant id)", "face": "Fraunces", "weight": 400, "size": "32px", "lineHeight": 1.1, "tracking": "-0.01em" },
+      { "role": "Heading", "face": "Fraunces", "weight": 500, "size": "22px", "lineHeight": 1.2 },
+      { "role": "Reference text (the manuscript)", "face": "Fraunces", "weight": 400, "size": "19px", "lineHeight": 1.7, "maxWidth": "66ch" },
+      { "role": "Body (interface)", "face": "Instrument Sans", "weight": 400, "size": "16px", "lineHeight": 1.5 },
+      { "role": "Button", "face": "Instrument Sans", "weight": 600, "size": "16px" },
+      { "role": "Margin note (Clara's why)", "face": "Instrument Sans", "weight": 500, "size": "14px", "lineHeight": 1.4, "colour": "Kiln" },
+      { "role": "Label and key chip", "face": "Instrument Sans", "weight": 500, "size": "13px", "case": "Sentence case" }
+    ],
+    "rules": [
+      "Fraunces at regular weight for anything big: personality comes from the shapes, not from bold",
+      "The reference text is always Fraunces, so it reads like a manuscript and not like a form",
+      "Instrument Sans for every control, label and list. Never Fraunces on a button",
+      "Self-host both fonts (bundle the files with the app, for example via @fontsource), so the laptop never depends on Google Fonts getting through UCL's network",
+      "Nothing below 13px, labels in sentence case, no tracked capitals"
+    ]
+  },
+
+  "imagery": {
+    "rules": [
+      "No photos of people, ever: the whole point is not knowing who someone is",
+      "Paper, not pixels: a light paper grain on frame screens (welcome, empty, all clear), never behind reference text",
+      "Big faded letterforms: oversized Fraunces glyphs in Linen on Bisque bands, like type sitting on an editor's desk",
+      "Hand-drawn marks in one weight: the monocle, circled counts and wavy underlines look drawn with a pen, in Ink or Clay only",
+      "The monocle is the mark: a slightly imperfect circle with a short chain, the lens washed in Slip. It glints when Clara finds something"
+    ],
+    "referenceOnly": [
+      "Granola (granola.ai) is the mood reference: serif headlines, earthy colours, textured backgrounds, handmade touches. Never its logo, green, handwriting font or illustrations",
+      "Monocle the magazine is a separate brand. We use a monocle as a drawing, never the word as a name or anything resembling their logo"
+    ]
+  },
+
+  "components": {
+    "shapes": "Pills for buttons, tags and key chips. 14px corners for cards, panels and inputs. Blackout bars have 2px corners and a slightly rough edge, like a marker stroke.",
+    "items": [
+      { "name": "Primary button", "spec": "48px tall, full pill, Instrument Sans 16 Semibold, Ink with Oat paper text. Hover Walnut, pressed nudges down 1px, focus a 3px Slip ring outside a 1px Ink ring, disabled Linen with Driftwood text" },
+      { "name": "Secondary button", "spec": "48px tall, full pill, Oat paper with a 1.5px Walnut border and Ink text. Hover fills Bisque" },
+      { "name": "Key chip", "spec": "24px tall pill, Bisque, Instrument Sans 13 Medium in Ink, a 2px Linen bottom edge like a real key. Sits inside buttons: 'Black it out  A'" },
+      { "name": "Suggested blackout", "spec": "The words stay readable on a Slip wash with a hand-drawn wavy Clay underline. A margin note in Kiln says why. This is Clara's suggestion, not a decision yet" },
+      { "name": "Blackout bar", "spec": "Accepted words become a solid Ink bar with 2px corners and a slightly rough edge, drawn left to right. Exported text is always █████" },
+      { "name": "Kept word", "spec": "A rejected suggestion goes back to plain Ink text with a faint dotted Stone underline, so you can see Clara looked and you said no" },
+      { "name": "Margin note", "spec": "Instrument Sans 14 Medium in Kiln, in the right margin on desktop beside its line, inline under the paragraph on phones. Starts with the kind: 'Name', 'Pronoun about the applicant'" },
+      { "name": "Input", "spec": "48px tall, 14px corners, Oat paper fill, 1.5px Walnut border, label above in Instrument Sans 13 Medium. Focus as the primary button" },
+      { "name": "Tag", "spec": "28px pill, Bisque with Walnut text, Instrument Sans 13 Medium. Counts in a tag use Clay only when something needs looking at" },
+      { "name": "Icon", "spec": "20px line icons, 1.75px stroke, round ends, Walnut. Lucide is fine" },
+      { "name": "Reference card (list)", "spec": "Bisque panel, 14px corners, no shadow. Application id in Fraunces 18, a Clay count of suggestions, Driftwood 'Updated 14:02 (UK)'. Selected card is Linen with a 2px Ink left edge" }
+    ]
+  },
+
+  "layout": {
+    "spacing": [4, 8, 12, 16, 24, 32, 48, 64],
+    "radii": { "pill": "999px", "card": "14px", "bar": "2px" },
+    "rules": [
+      "Three parts on a laptop: the reference list on the left (Bisque), the manuscript in the middle (Oat paper, max 66ch), margin notes on the right. On a phone they stack: list, then manuscript with notes inline",
+      "The top bar is quiet: the Clara wordmark with its monocle, the program name and today's count ('12 to look at'). No mode badges or model names on screen unless something is wrong",
+      "One moment of texture per screen at most, and only on frame screens: welcome, nothing to do, all clear",
+      "Phone first: everything works at 390px wide with no sideways scroll, even though the main use is a laptop"
+    ]
+  },
+
+  "motion": {
+    "rules": [
+      "Accepting draws the Ink bar left to right over 180ms. Rejecting fades the Slip wash in 120ms",
+      "When a scan finds something, the monocle's lens glints once. Never loops",
+      "The all-clear screen: the count rolls to zero and Clara says so. No confetti",
+      "prefers-reduced-motion turns all of it into instant changes"
+    ]
+  },
+
+  "voice": {
+    "rules": [
+      "Clara speaks in the first person, like a sharp, warm colleague: 'I found 3 names in this one'",
+      "Clara suggests, you decide: 'I'd black out', never 'Violation found' or 'Error'",
+      "Never blame the referee or the applicant. Describe the words, not the people",
+      "Short and a little wry, especially when things go wrong. No corporate language, no dashes mid-sentence",
+      "Every time is UK time: 'Updated 14:02 (UK)'"
+    ],
+    "samples": [
+      "I've read today's 40 references. 4 need your eye.",
+      "All clear. Nothing but the work in this one.",
+      "I'd black out 'Ada' here: it's the applicant's first name.",
+      "Apply isn't answering. Probably a long lunch. I'll try again in a minute.",
+      "Done for today. Every reference reads like the work, not the person."
+    ]
+  },
+
+  "audiences": {
+    "views": [
+      { "view": "Admins (the only people who see Clara)", "notes": "One view, dense but calm. Keyboard first. Clara's suggestions in clay, decisions in ink" },
+      { "view": "Academic reviewers (never see Clara)", "notes": "They only see the clean reference inside SurveyMonkey Apply, with blackouts as █████. Clara's private note on each application is admin-only" }
+    ]
+  },
+
+  "references": {
+    "liked": [
+      { "ref": "Granola", "why": "Elizabeth loved it on sight. Serif headlines with personality and a quiet sans for the rest; warm, earthy colours instead of bright AI blues; textured, layered backgrounds that give it energy; handmade, slightly imperfect touches so an AI tool feels made by humans" },
+      { "ref": "Editors' blue pencil and margin notes", "why": "The skin: an editor marks the page, the author decides. Suggestions are visible and explained, never silent" }
+    ],
+    "disliked": [
+      { "ref": "SurveyMonkey Apply", "why": "Dated, grey, form-like. Clara should feel like the opposite of the tool it sits next to" },
+      { "ref": "UCL's own brand", "why": "Elizabeth asked to stay away from it, so nobody nitpicks where we get it wrong" },
+      { "ref": "A red pen", "why": "Marking and scolding. Referees did nothing wrong" }
+    ]
+  },
+
+  "openQuestions": {
+    "items": [
+      "The monocle mark and the Clara wordmark still need drawing",
+      "Tagline picked by us, not yet confirmed by Elizabeth: 'Read the work, not the person'",
+      "Does Clara speaking in the first person feel right to the admins, or too chatty?",
+      "Dark mode: not planned, since it's a daytime desk tool"
+    ]
+  }
+}

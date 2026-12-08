@@ -1,0 +1,80 @@
+/* Clara brand tokens ("Margin Notes" direction). Source of truth: brand/brand.json.
+   Clara writes in clay, you write in ink. Base 80 / anchor 16 / accent 4. */
+
+:root {
+  /* Base */
+  --oat-paper: #f6f1e9;
+  --bisque: #ede4d6;
+  --linen: #e2d6c3;
+
+  /* Anchor */
+  --ink: #2b211c;
+  --walnut: #5a4a40;
+  --driftwood: #6e5f54;
+  --stone: #cfc3b2;
+
+  /* Accent (rationed: Clara's suggestions only) */
+  --clay: #a8482a;
+  --kiln: #8f3b21;
+  --slip: #f3d5c4;
+
+  /* Roles */
+  --bg: var(--oat-paper);
+  --bg-panel: var(--bisque);
+  --bg-selected: var(--linen);
+  --text: var(--ink);
+  --text-secondary: var(--walnut);
+  --text-muted: var(--driftwood);
+  --line: var(--stone);
+  --border-input: var(--walnut);
+  --suggest-wash: var(--slip);
+  --suggest-line: var(--clay);
+  --suggest-text: var(--kiln);
+  --blackout: var(--ink);
+  --focus-ring: 0 0 0 1px var(--ink), 0 0 0 4px var(--slip);
+
+  /* Type (self-host both families with the app) */
+  --font-serif: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+
+  --text-display: 400 56px/1.05 var(--font-serif);
+  --text-title: 400 32px/1.1 var(--font-serif);
+  --text-heading: 500 22px/1.2 var(--font-serif);
+  --text-manuscript: 400 19px/1.7 var(--font-serif);
+  --text-body: 400 16px/1.5 var(--font-sans);
+  --text-button: 600 16px/1 var(--font-sans);
+  --text-note: 500 14px/1.4 var(--font-sans);
+  --text-label: 500 13px/1.3 var(--font-sans);
+
+  --tracking-display: -0.02em;
+  --tracking-title: -0.01em;
+  --measure-manuscript: 66ch;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Shape */
+  --radius-pill: 999px;
+  --radius-card: 14px;
+  --radius-bar: 2px;
+  --control-height: 48px;
+  --border-input-width: 1.5px;
+
+  /* Motion */
+  --ink-draw: 180ms cubic-bezier(0.6, 0, 0.2, 1);
+  --wash-fade: 120ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ink-draw: 0ms linear;
+    --wash-fade: 0ms linear;
+  }
+}
