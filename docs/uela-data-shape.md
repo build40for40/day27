@@ -89,9 +89,27 @@ So the field we picked out is the same one the admin checks today.
 
 So the checker takes the reference field id from settings: `OTyPbJnihC` for UELA, `DTH7sv69Iu` for Test. The program has 8 stages and no applications yet.
 
+How UELA's referee fields map onto Test's:
+
+| UELA | Test |
+| --- | --- |
+| `OTyPbJnihC` the reference | `DTH7sv69Iu` Your reference |
+| `PAtarSSC82` how long | `maafAaoyuk` how long |
+| `y4KxvF88Vd` capacity: supervisor (Bachelors, Masters) / tutor (Bachelors, Masters) / employment supervisor / other | `zvaNKawKVu`: Project supervisor / Personal Tutor / Employer / Other |
+| name, institution, email, confirmation | no equivalent |
+
+**The Test program is closed.** Its close date is 14 January 2026 and it was never launched, so `POST /api/applications/` answers `403 not eligible for this program`. UELA runs from 26 October 2026 to 12:00 on 8 January 2027 (with a grace period). Reopening Test means moving its close date in the Apply admin screens or with `PATCH /api/programs/293388/`. Creating users works: one probe applicant, `day27-probe-01@example.com`, exists on the site.
+
 ## What this changes
 
 - **Reading works:** list the program's applications, then each application's tasks, and take `recommendations[*].data.OTyPbJnihC.response` where `status` is 3.
 - **Writing back is still unproven.** Each recommendation has its own id, but nothing documented takes it. Test whether `PATCH /api/applications/{id}/tasks/2023267/` (or something else) can change a referee's answer, in the Test program, before building on it.
 - **Seeding Test is harder than planned.** The API can create applicants and applications, but referee answers arrive through the referee's emailed link. Fake references need referee email addresses someone can actually open, not `@example.com`.
 - **`GET .../tasks/{task_id}/files/` returns 403,** which doesn't matter here, since UELA references are forms, not uploads.
+
+## What the first build needs to change
+
+The merged reviewer (`apps/reviewer/src/server/extract.ts`) and seeding script read reference text from the referee task's `data`. On real applications that's empty, so a scan of UELA finds nothing. They need to:
+
+- read `recommendations[*]` from the second entry with the same task id, keeping only `status` 3
+- read just the reference field (`OTyPbJnihC` in UELA, `DTH7sv69Iu` in Test), not every text answer, since the others include the referee's own name and email

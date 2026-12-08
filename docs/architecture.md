@@ -100,11 +100,12 @@ Twitch is public, so **real references never go on screen**. Build and demo agai
 ### Fake data in the Test program
 
 - **What the API can't do:** it can't create forms, questions or tasks. `UCL Doc School - Test` already has a referee task (`2023267`), but with three fields instead of UELA's seven, and the reference is `DTH7sv69Iu` "Your reference". That's enough for the checker, which only reads one field, as long as the field id is a setting.
+- **The Test program is closed** (it closed on 14 January 2026), so it rejects new applications until its close date moves. See [`uela-data-shape.md`](uela-data-shape.md).
 - **Referee answers come from the referee.** Apply emails each referee a link to the form. So unless the `PATCH` below works, filling fake references means using referee addresses the team can open, not `@example.com`.
 - **What the seeding script creates:** fake applicants (`POST /api/users/`) and their applications (`POST /api/applications/`). Its client refuses to write to any program except Test.
 - **Fake applicants get `@example.com` emails.** That's a domain reserved for examples, so any email Apply sends on its own goes nowhere.
 - **Filling the fake references uses the same write the real app needs:** `PATCH` on the referee task. If that works on Test, the main unknown is settled. If it doesn't, the fallback is to submit the fake references through Apply's referee link.
-- **The fake references live in the repo as fixtures** (`fixtures/references.json`), each with the blackouts it should get. That makes them the checker's test set too. They include:
+- **The fake references live in the repo as fixtures** ([`fixtures/references.json`](../fixtures/references.json), 24 references, described in [`fixtures/README.md`](../fixtures/README.md)), each with the blackouts it should get. That makes them the checker's test set too. They include:
   - the applicant's name
   - gendered words about the applicant
   - traps that shouldn't be blacked out: "his group" about the supervisor, a name inside a longer word, the referee's own name
