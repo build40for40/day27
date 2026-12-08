@@ -39,6 +39,8 @@ The SurveyMonkey Apply program we're solving for today is **UELA 27-28 UCL EPSRC
 
 TBC. Exploring a SurveyMonkey Apply API integration paired with an automated AI anonymization check (using Claude, see Decided) so admins can catch and resolve unanonymized references without leaving SurveyMonkey Apply or relying on a single person's manual workflow.
 
+The proposed architecture is in [`docs/architecture.md`](docs/architecture.md): a Cloudflare Worker behind a sign-in, with no database. It scans references daily, Claude suggests fixes, an admin approves each one, and the result is written back to Apply, which holds all the state.
+
 ## From the brief and plan
 
 Context from Superthread page 207 (`Day 27 - plan & brief`):
