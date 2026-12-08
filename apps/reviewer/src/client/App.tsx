@@ -197,7 +197,7 @@ export function App() {
         pushToast(
           'info',
           'Switched program',
-          `${res.programName} — click "Scan References" to scan.`,
+          `${res.programName}. Press Read references when you're ready.`,
         );
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Could not switch program';
@@ -264,13 +264,16 @@ export function App() {
               nextStatus.detail ||
                 `I read ${nextStatus.scanned} references. ${nextStatus.flagged} need your eye, ${nextStatus.skipped} were already done.`,
             );
-          } else if (nextStatus.state === 'stopped' && prevState === 'running') {
+          } else if (
+            (nextStatus.state === 'paused' || nextStatus.state === 'stopped') &&
+            prevState === 'running'
+          ) {
             await loadReferences();
             pushToast(
               'info',
-              'Stopped reading',
+              'Paused reading',
               nextStatus.detail ||
-                `${nextStatus.flagged} ${nextStatus.flagged === 1 ? 'reference needs' : 'references need'} your eye so far.`,
+                `${nextStatus.flagged} ${nextStatus.flagged === 1 ? 'reference needs' : 'references need'} your eye so far. Press Resume when you're ready.`,
             );
           } else if (nextStatus.state === 'error' && prevState === 'running') {
             await loadReferences();
@@ -350,34 +353,43 @@ export function App() {
     [selectedItem],
   );
 
-  const handleStartScan = useCallback(async () => {
-    setIsStartingScan(true);
-    prevFlaggedRef.current = 0;
-    try {
-      await startScan();
-      const nextStatus = await fetchScanStatus();
-      prevScanStateRef.current = nextStatus.state;
-      setScanStatus(nextStatus);
-      if (nextStatus.state === 'done') {
-        await loadReferences();
-        pushToast(
-          'success',
-          'Done reading',
-          nextStatus.detail ||
-            `I read ${nextStatus.scanned} references. ${nextStatus.flagged} need your eye, ${nextStatus.skipped} were already done.`,
-        );
-      } else if (nextStatus.state === 'error') {
-        pushToast('error', "I couldn't finish reading", nextStatus.error || nextStatus.detail);
-      } else {
-        pushToast('info', 'Reading now', nextStatus.detail || 'Looking for names, and gendered words about the applicant.');
+  const handleStartScan = useCallback(
+    async (resume = false) => {
+      setIsStartingScan(true);
+      if (!resume) {
+        prevFlaggedRef.current = 0;
       }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to start scan';
-      pushToast('error', "I couldn't start reading", msg);
-    } finally {
-      setIsStartingScan(false);
-    }
-  }, [loadReferences, pushToast]);
+      try {
+        await startScan(resume);
+        const nextStatus = await fetchScanStatus();
+        prevScanStateRef.current = nextStatus.state;
+        setScanStatus(nextStatus);
+        if (nextStatus.state === 'done') {
+          await loadReferences();
+          pushToast(
+            'success',
+            'Done reading',
+            nextStatus.detail ||
+              `I read ${nextStatus.scanned} references. ${nextStatus.flagged} need your eye, ${nextStatus.skipped} were already done.`,
+          );
+        } else if (nextStatus.state === 'error') {
+          pushToast('error', "I couldn't finish reading", nextStatus.error || nextStatus.detail);
+        } else {
+          pushToast(
+            'info',
+            resume ? 'Picking up where I left off' : 'Reading now',
+            nextStatus.detail || 'Reading applications and references...',
+          );
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to start scan';
+        pushToast('error', "I couldn't start reading", msg);
+      } finally {
+        setIsStartingScan(false);
+      }
+    },
+    [loadReferences, pushToast],
+  );
 
   const handleStopScan = useCallback(async () => {
     setIsStoppingScan(true);
@@ -385,10 +397,10 @@ export function App() {
       await stopScan();
       const nextStatus = await fetchScanStatus();
       setScanStatus(nextStatus);
-      pushToast('info', 'Stopping scan', 'Cancelling remaining requests...');
+      pushToast('info', 'Pausing', "I'll finish the reference I'm on. Resume whenever you like.");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to stop scan';
-      pushToast('error', 'Could not stop scan', msg);
+      const msg = err instanceof Error ? err.message : 'Unable to pause scan';
+      pushToast('error', "I couldn't pause", msg);
     } finally {
       setIsStoppingScan(false);
     }
@@ -884,7 +896,8 @@ export function App() {
         isStoppingScan={isStoppingScan}
         onSelectProgram={(program) => void handleSelectProgram(program)}
         onRefreshPrograms={() => void loadPrograms(true)}
-        onStartScan={() => void handleStartScan()}
+        onStartScan={() => void handleStartScan(false)}
+        onResumeScan={() => void handleStartScan(true)}
         onStopScan={() => void handleStopScan()}
       />
 
