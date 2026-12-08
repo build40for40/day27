@@ -1,4 +1,4 @@
-import { MockLanguageModelV1 } from 'ai/test';
+import { MockLanguageModelV4 } from 'ai/test';
 import { describe, expect, it } from 'vitest';
 import {
   checkReference,
@@ -6,18 +6,26 @@ import {
   isTransientError,
 } from './checker.js';
 
+function mockTextResult(payload: unknown) {
+  return {
+    content: [{ type: 'text' as const, text: JSON.stringify(payload) }],
+    finishReason: { unified: 'stop' as const, raw: undefined },
+    usage: {
+      inputTokens: { total: 40, noCache: 40, cacheRead: 0, cacheWrite: 0 },
+      outputTokens: { total: 25, text: 25, reasoning: 0 },
+    },
+    warnings: [],
+  };
+}
+
 describe('checkReference', () => {
   it('combines exact-name and AI spans, prefers exact-name on duplicates, and applies blackouts', async () => {
     const text =
       'Priya Patel completed her MSc with distinction. Priya also won an award.';
 
-    const mockSdkModel = new MockLanguageModelV1({
-      defaultObjectGenerationMode: 'json',
-      doGenerate: async () => ({
-        rawCall: { rawPrompt: null, rawSettings: {} },
-        finishReason: 'stop',
-        usage: { promptTokens: 40, completionTokens: 25 },
-        text: JSON.stringify({
+    const mockSdkModel = new MockLanguageModelV4({
+      doGenerate: async () =>
+        mockTextResult({
           spans: [
             {
               quote: 'Priya Patel',
@@ -33,7 +41,6 @@ describe('checkReference', () => {
             },
           ],
         }),
-      }),
     });
 
     const result = await checkReference(
@@ -94,19 +101,13 @@ describe('checkReferencesBatch', () => {
     let inFlight = 0;
     let maxInFlight = 0;
 
-    const mockSdkModel = new MockLanguageModelV1({
-      defaultObjectGenerationMode: 'json',
+    const mockSdkModel = new MockLanguageModelV4({
       doGenerate: async () => {
         inFlight += 1;
         maxInFlight = Math.max(maxInFlight, inFlight);
         await new Promise((r) => setTimeout(r, 15));
         inFlight -= 1;
-        return {
-          rawCall: { rawPrompt: null, rawSettings: {} },
-          finishReason: 'stop',
-          usage: { promptTokens: 10, completionTokens: 5 },
-          text: JSON.stringify({ spans: [] }),
-        };
+        return mockTextResult({ spans: [] });
       },
     });
 
@@ -140,8 +141,7 @@ describe('checkReferencesBatch', () => {
     let attempts = 0;
     const backoffDelays: number[] = [];
 
-    const flakyModel = new MockLanguageModelV1({
-      defaultObjectGenerationMode: 'json',
+    const flakyModel = new MockLanguageModelV4({
       doGenerate: async () => {
         attempts += 1;
         if (attempts === 1) {
@@ -156,20 +156,15 @@ describe('checkReferencesBatch', () => {
             statusCode: 503,
           });
         }
-        return {
-          rawCall: { rawPrompt: null, rawSettings: {} },
-          finishReason: 'stop',
-          usage: { promptTokens: 10, completionTokens: 5 },
-          text: JSON.stringify({
-            spans: [
-              {
-                quote: 'she',
-                kind: 'gendered',
-                reason: 'Gendered pronoun',
-              },
-            ],
-          }),
-        };
+        return mockTextResult({
+          spans: [
+            {
+              quote: 'she',
+              kind: 'gendered',
+              reason: 'Gendered pronoun',
+            },
+          ],
+        });
       },
     });
 
@@ -202,8 +197,7 @@ describe('checkReferencesBatch', () => {
 
   it('does not retry non-transient errors and isolates failure to that item', async () => {
     let attempts = 0;
-    const failingModel = new MockLanguageModelV1({
-      defaultObjectGenerationMode: 'json',
+    const failingModel = new MockLanguageModelV4({
       doGenerate: async () => {
         attempts += 1;
         throw Object.assign(new Error('Bad request'), { statusCode: 400 });

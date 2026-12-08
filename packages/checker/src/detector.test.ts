@@ -1,4 +1,4 @@
-import { MockLanguageModelV1 } from 'ai/test';
+import { MockLanguageModelV4 } from 'ai/test';
 import { describe, expect, it } from 'vitest';
 import {
   detectAiSpans,
@@ -72,23 +72,30 @@ describe('detectAiSpans with Vercel AI SDK LanguageModel', () => {
     const text =
       'Working in his group, the applicant proved that she can lead experiments independently.';
 
-    const mockSdkModel = new MockLanguageModelV1({
-      defaultObjectGenerationMode: 'json',
+    const mockSdkModel = new MockLanguageModelV4({
       doGenerate: async () => ({
-        rawCall: { rawPrompt: null, rawSettings: {} },
-        finishReason: 'stop',
-        usage: { promptTokens: 50, completionTokens: 20 },
-        text: JSON.stringify({
-          spans: [
-            {
-              quote: 'she',
-              contextBefore: 'proved that ',
-              contextAfter: ' can lead',
-              kind: 'gendered',
-              reason: 'Gendered pronoun referring to applicant',
-            },
-          ],
-        }),
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              spans: [
+                {
+                  quote: 'she',
+                  contextBefore: 'proved that ',
+                  contextAfter: ' can lead',
+                  kind: 'gendered',
+                  reason: 'Gendered pronoun referring to applicant',
+                },
+              ],
+            }),
+          },
+        ],
+        finishReason: { unified: 'stop', raw: undefined },
+        usage: {
+          inputTokens: { total: 50, noCache: 50, cacheRead: 0, cacheWrite: 0 },
+          outputTokens: { total: 20, text: 20, reasoning: 0 },
+        },
+        warnings: [],
       }),
     });
 

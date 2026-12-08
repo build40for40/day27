@@ -1,4 +1,4 @@
-import { generateObject, type LanguageModel } from 'ai';
+import { generateText, type LanguageModel } from 'ai';
 import { z } from 'zod';
 import { resolveModelInput } from './provider.js';
 import type {
@@ -65,7 +65,9 @@ OUTPUT RULES:
 - NEVER rewrite or paraphrase the reference text.
 - Every "quote" MUST be an exact, character-for-character substring of the reference text.
 - Whenever a quote (such as "her", "his", "she", "he") appears more than once in the text, you MUST include verbatim "contextBefore" and "contextAfter" (10–25 characters) so the exact occurrence can be located unambiguously.
-- If the reference is already clean, return { "spans": [] }.`;
+- If the reference is already clean, return { "spans": [] }.
+- Respond with ONLY a valid JSON object matching this exact schema (no prose, no markdown fences):
+  { "spans": [{ "quote": string, "contextBefore"?: string, "contextAfter"?: string, "kind": "name" | "gendered", "reason": string }] }`;
 
 export function buildUserPrompt(input: CheckReferenceInput): string {
   const lines = [
@@ -321,8 +323,22 @@ export function detectMockSpans(
   return spans;
 }
 
+function parseAiResponseJson(rawText: string): AiResponsePayload {
+  const trimmed = rawText.trim();
+  const fenceMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  const candidate = fenceMatch ? fenceMatch[1]!.trim() : trimmed;
+  const firstBrace = candidate.indexOf('{');
+  const lastBrace = candidate.lastIndexOf('}');
+  const jsonSlice =
+    firstBrace !== -1 && lastBrace > firstBrace
+      ? candidate.slice(firstBrace, lastBrace + 1)
+      : candidate;
+  const parsed: unknown = JSON.parse(jsonSlice);
+  return aiResponseSchema.parse(parsed);
+}
+
 /**
- * Runs LLM structured-output detection via Vercel AI SDK `generateObject`
+ * Runs LLM structured-output detection via Vercel AI SDK `generateText` + Zod validation
  * (or deterministic mock detection when configured with provider `'mock'`).
  */
 export async function detectAiSpans(
@@ -337,14 +353,13 @@ export async function detectAiSpans(
     return detectMockSpans(input.text, input);
   }
 
-  const { object } = await generateObject({
+  const { text } = await generateText({
     model: resolvedModel.languageModel,
-    schema: aiResponseSchema,
     system: SYSTEM_PROMPT,
     prompt: buildUserPrompt(input),
-    temperature: 0,
     ...(options.abortSignal ? { abortSignal: options.abortSignal } : {}),
   });
 
-  return resolveRawAiSpans(input.text, object.spans);
+  const payload = parseAiResponseJson(text);
+  return resolveRawAiSpans(input.text, payload.spans);
 }
