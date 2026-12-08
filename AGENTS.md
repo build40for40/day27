@@ -99,3 +99,4 @@ Don't record architecture, design or tech choices here until the team has made t
 - **Contact nobody:** no emails to referees or applicants, and no Apply automations.
 - **Credentials:** admin OAuth2 credentials are GitHub repo secrets (`SURVEY_MONKEY_ACCESS_TOKEN`, `SURVEY_MONKEY_CLIENT_ID`, `SURVEY_MONKEY_CLIENT_SECRET`, `SURVEY_MONKEY_REFRESH_TOKEN`).
 - **Develop and demo against `UCL Doc School - Test`,** never the real UELA program, and never show real references on stream.
+- **Look and feel: no UCL colours or design** (Elizabeth, 8 December 2026), so nobody nitpicks where we get UCL's brand wrong. The tool has its own identity, and Elizabeth loves [Granola](https://www.granola.ai) as the reference: calm writing in a serif with personality, warm earthy colours, and textured, energetic backgrounds.
