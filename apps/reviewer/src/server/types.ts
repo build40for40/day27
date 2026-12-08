@@ -131,6 +131,11 @@ export interface SkipResponse {
   noteId?: number | string;
 }
 
+export interface ReopenResponse {
+  ok: true;
+  noteId?: number | string;
+}
+
 export interface FixtureReference {
   id: string;
   applicantFirstName: string;
