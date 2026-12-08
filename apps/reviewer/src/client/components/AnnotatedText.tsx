@@ -212,7 +212,7 @@ export function AnnotatedText({
             className="btn btn-xs btn-primary"
             onClick={() => onAddSelectionSpan(pendingSelection, 'name')}
           >
-            Black out <kbd className="btn-kbd">a</kbd>
+            Black out <kbd className="btn-kbd">b</kbd>
           </button>
         </div>
       )}

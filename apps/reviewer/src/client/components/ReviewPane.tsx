@@ -34,6 +34,11 @@ interface ReviewPaneProps {
   onReopen: () => void;
 }
 
+const UNDO_KEY =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+    ? '⌘Z'
+    : 'Ctrl+Z';
+
 function formatTimestamp(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {
@@ -197,7 +202,7 @@ export function ReviewPane({
             {!readOnly && !isEditingText && (
               <button type="button" className="btn btn-secondary" onClick={onStartEditText}>
                 <Pencil /> {hasOwnVersion ? 'Keep editing' : 'Edit the text'}
-                <kbd className="btn-kbd">w</kbd>
+                <kbd className="btn-kbd">e</kbd>
               </button>
             )}
 
@@ -303,13 +308,16 @@ export function ReviewPane({
           <kbd>←</kbd> <kbd>→</kbd> previous and next mark
         </span>
         <span>
-          <kbd>a</kbd> black out the mark or highlight
+          <kbd>b</kbd> black out the mark or highlight
         </span>
         <span>
-          <kbd>r</kbd> keep
+          <kbd>k</kbd> keep
         </span>
         <span>
-          <kbd>w</kbd> edit the text yourself
+          <kbd>e</kbd> edit the text yourself
+        </span>
+        <span>
+          <kbd>{UNDO_KEY}</kbd> undo
         </span>
       </footer>
     </main>
