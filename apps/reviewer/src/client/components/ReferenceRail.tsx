@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FilterTab, ReviewItem, WorkingSpan } from '../types';
 
 interface ReferenceRailProps {
@@ -8,16 +8,26 @@ interface ReferenceRailProps {
   filter: FilterTab;
   workingSpansByItem: Record<string, WorkingSpan[]>;
   isLoading: boolean;
+  /** Pending references with something to send. */
+  sendAllCount: number;
+  sendAllProgress: { done: number; total: number } | null;
+  onSendAll: () => void;
   onSelectFilter: (tab: FilterTab) => void;
   onSelectItem: (id: string) => void;
 }
 
 const FILTER_TABS: Array<{ id: FilterTab; label: string }> = [
-  { id: 'pending', label: 'Pending' },
-  { id: 'approved', label: 'Approved' },
-  { id: 'cleared', label: 'Cleared' },
+  { id: 'pending', label: 'To look at' },
+  { id: 'approved', label: 'Blacked out' },
+  { id: 'cleared', label: 'All clear' },
   { id: 'all', label: 'All' },
 ];
+
+export const STATUS_LABELS: Record<ReviewItem['status'], string> = {
+  pending: 'To look at',
+  approved: 'Blacked out',
+  cleared: 'All clear',
+};
 
 export function ReferenceRail({
   items,
@@ -26,10 +36,18 @@ export function ReferenceRail({
   filter,
   workingSpansByItem,
   isLoading,
+  sendAllCount,
+  sendAllProgress,
+  onSendAll,
   onSelectFilter,
   onSelectItem,
 }: ReferenceRailProps) {
   const activeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [isConfirmingSendAll, setIsConfirmingSendAll] = useState(false);
+
+  useEffect(() => {
+    if (sendAllCount === 0) setIsConfirmingSendAll(false);
+  }, [sendAllCount]);
 
   useEffect(() => {
     activeButtonRef.current?.scrollIntoView({
@@ -63,16 +81,71 @@ export function ReferenceRail({
             </button>
           ))}
         </div>
+
+        {sendAllProgress ? (
+          <div className="send-all send-all-running" role="status">
+            <span>
+              Sending {sendAllProgress.done} of {sendAllProgress.total} to Apply…
+            </span>
+            <div className="progress-track">
+              <div
+                className="progress-fill"
+                style={{
+                  width: `${Math.round((sendAllProgress.done / sendAllProgress.total) * 100)}%`,
+                }}
+              />
+            </div>
+          </div>
+        ) : isConfirmingSendAll ? (
+          <div className="send-all send-all-confirm" role="alertdialog" aria-label="Send all to Apply">
+            <p>
+              I'll black out everything you haven't kept in {sendAllCount}{' '}
+              {sendAllCount === 1 ? 'reference' : 'references'} and send{' '}
+              {sendAllCount === 1 ? 'it' : 'them all'} to Apply. Anything you rewrote goes in
+              your words, and each original lands in a private note.
+            </p>
+            <div className="send-all-actions">
+              <button
+                type="button"
+                className="btn btn-primary btn-xs"
+                onClick={() => {
+                  setIsConfirmingSendAll(false);
+                  onSendAll();
+                }}
+                autoFocus
+              >
+                Send all {sendAllCount}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-xs"
+                onClick={() => setIsConfirmingSendAll(false)}
+              >
+                Not yet
+              </button>
+            </div>
+          </div>
+        ) : (
+          sendAllCount > 0 && (
+            <button
+              type="button"
+              className="btn btn-primary send-all-button"
+              onClick={() => setIsConfirmingSendAll(true)}
+            >
+              Black out all and send ({sendAllCount})
+            </button>
+          )
+        )}
       </div>
 
       <div className="rail-list" role="listbox" aria-label="References list">
         {isLoading && items.length === 0 ? (
-          <div className="rail-empty">Loading references...</div>
+          <div className="rail-empty">Fetching references…</div>
         ) : filteredItems.length === 0 ? (
           <div className="rail-empty">
             {items.length === 0
-              ? 'No flagged references yet. Click "Scan References" to check applications.'
-              : `No ${filter} references.`}
+              ? "Nothing here yet. Press Read references and I'll go through Apply."
+              : 'Nothing in this pile.'}
           </div>
         ) : (
           filteredItems.map((item) => {
@@ -106,14 +179,14 @@ export function ReferenceRail({
                     }`}
                   >
                     {item.status === 'pending' && acceptedCount > 0
-                      ? `${acceptedCount}/${spanTotal}`
-                      : `${spanTotal} ${spanTotal === 1 ? 'span' : 'spans'}`}
+                      ? `${acceptedCount} of ${spanTotal}`
+                      : `${spanTotal} ${spanTotal === 1 ? 'mark' : 'marks'}`}
                   </span>
                 </div>
                 <div className="rail-item-meta">
                   <span className="rail-item-ref">{refLabel}</span>
                   <span className={`status-pill status-pill-${item.status}`}>
-                    {item.status}
+                    {STATUS_LABELS[item.status]}
                   </span>
                 </div>
                 {item.refereeName && (

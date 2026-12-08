@@ -17,6 +17,8 @@
   "dependencies": {
     "@day27/apply": "workspace:*",
     "@day27/checker": "workspace:*",
+    "@fontsource-variable/fraunces": "^5.3.1",
+    "@fontsource/instrument-sans": "^5.3.1",
     "dotenv": "^16.5.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

@@ -1,12 +1,15 @@
 import type { ReviewItem, SpanDecision, SpanKind, WorkingSpan } from '../types';
 import { AnnotatedText, type TextSelectionRange } from './AnnotatedText';
 import { SpanInspector } from './SpanInspector';
+import { ClaraMark } from './ClaraMark';
+import { STATUS_LABELS } from './ReferenceRail';
 
 interface ReviewPaneProps {
   item: ReviewItem | null;
   spans: WorkingSpan[];
   selectedSpanId: string | null;
   editingSpanId: string | null;
+  rewritingSpanId: string | null;
   previewBlackout: boolean;
   isSubmitting: boolean;
   pendingSelection: TextSelectionRange | null;
@@ -23,6 +26,10 @@ interface ReviewPaneProps {
   onDeleteSpan: (spanId: string) => void;
   onSelectionChange: (selection: TextSelectionRange | null) => void;
   onAddSelectionSpan: (selection: TextSelectionRange, kind: SpanKind) => void;
+  onRewriteSelection: (selection: TextSelectionRange) => void;
+  onStartRewrite: (spanId: string) => void;
+  onCancelRewrite: () => void;
+  onSaveRewrite: (spanId: string, replacement: string) => void;
   onApprove: () => void;
   onSkip: () => void;
 }
@@ -32,13 +39,15 @@ function formatTimestamp(iso: string): string {
   if (Number.isNaN(date.getTime())) {
     return iso;
   }
-  return date.toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'short',
+  const uk = date.toLocaleString('en-GB', {
+    timeZone: 'Europe/London',
     day: 'numeric',
+    month: 'short',
+    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
   });
+  return `${uk} (UK)`;
 }
 
 export function ReviewPane({
@@ -46,6 +55,7 @@ export function ReviewPane({
   spans,
   selectedSpanId,
   editingSpanId,
+  rewritingSpanId,
   previewBlackout,
   isSubmitting,
   pendingSelection,
@@ -59,6 +69,10 @@ export function ReviewPane({
   onDeleteSpan,
   onSelectionChange,
   onAddSelectionSpan,
+  onRewriteSelection,
+  onStartRewrite,
+  onCancelRewrite,
+  onSaveRewrite,
   onApprove,
   onSkip,
 }: ReviewPaneProps) {
@@ -66,10 +80,11 @@ export function ReviewPane({
     return (
       <main className="review-pane review-pane-empty">
         <div className="empty-state">
-          <h2>Select a reference to review</h2>
+          <ClaraMark size={56} className="empty-mark" />
+          <h2>Pick a reference</h2>
           <p>
-            Run a scan to load flagged references from SurveyMonkey Apply, then pick an
-            application from the list to inspect and approve blackouts.
+            I'll show you what I'd black out and why. You make the call, and nothing goes
+            back to Apply until you say so.
           </p>
         </div>
       </main>
@@ -91,7 +106,7 @@ export function ReviewPane({
           <div className="review-title-row">
             <h2 className="review-applicant">{item.applicantName}</h2>
             <span className={`status-pill status-pill-${item.status}`}>
-              {item.status}
+              {STATUS_LABELS[item.status]}
             </span>
           </div>
           <div className="review-meta">
@@ -123,9 +138,9 @@ export function ReviewPane({
                 className="btn btn-secondary"
                 onClick={onAcceptAllNameMatches}
                 disabled={pendingNameMatches.length === 0 || isSubmitting}
-                title="Accept all pending exact-name and AI name matches"
+                title="Black out every name I found in this reference"
               >
-                Accept all name matches
+                Black out every name
                 {pendingNameMatches.length > 0 && (
                   <span className="btn-badge">{pendingNameMatches.length}</span>
                 )}
@@ -138,7 +153,7 @@ export function ReviewPane({
               onClick={onTogglePreview}
               aria-pressed={previewBlackout}
             >
-              {previewBlackout ? 'Exit █████ Preview' : 'Preview █████'}
+              {previewBlackout ? 'Back to my notes' : 'Preview █████'}
               <kbd className="btn-kbd">p</kbd>
             </button>
           </div>
@@ -150,9 +165,9 @@ export function ReviewPane({
                 className="btn btn-outline"
                 onClick={onSkip}
                 disabled={isSubmitting}
-                title="Mark this reference as clear with zero changes and write an audit note"
+                title="Nothing to black out. Saves a private note so I skip it next time"
               >
-                Mark Clear (no changes)
+                All clear, no changes
               </button>
 
               <button
@@ -162,13 +177,13 @@ export function ReviewPane({
                 disabled={isSubmitting || acceptedSpans.length === 0}
                 title={
                   acceptedSpans.length === 0
-                    ? 'Accept at least one blackout span, or use Mark Clear'
-                    : `Write back ${acceptedSpans.length} blacked-out span(s) to Apply`
+                    ? 'Black out at least one thing first, or press All clear'
+                    : `Send the reference to Apply with ${acceptedSpans.length} ${acceptedSpans.length === 1 ? 'change' : 'changes'}`
                 }
               >
                 {isSubmitting
-                  ? 'Writing back...'
-                  : `Approve & Write Back (${acceptedSpans.length})`}
+                  ? 'Sending…'
+                  : `Send to Apply (${acceptedSpans.length})`}
               </button>
             </div>
           )}
@@ -178,8 +193,8 @@ export function ReviewPane({
       {readOnly && (
         <div className={`handled-banner handled-banner-${item.status}`}>
           {item.status === 'approved'
-            ? 'This reference has been blacked out and written back to SurveyMonkey Apply with a private audit note.'
-            : 'This reference was marked clear with no changes and recorded in a private audit note.'}
+            ? 'Sent to Apply. The original is in a private note only admins can see.'
+            : "Marked all clear. Nothing changed, and there's a private note saying so."}
         </div>
       )}
 
@@ -195,6 +210,7 @@ export function ReviewPane({
             onSelectSpan={onSelectSpan}
             onSelectionChange={onSelectionChange}
             onAddSelectionSpan={onAddSelectionSpan}
+            onRewriteSelection={onRewriteSelection}
           />
         </div>
 
@@ -204,6 +220,7 @@ export function ReviewPane({
             spans={spans}
             selectedSpanId={selectedSpanId}
             editingSpanId={editingSpanId}
+            rewritingSpanId={rewritingSpanId}
             readOnly={readOnly}
             onSelectSpan={onSelectSpan}
             onSetDecision={onSetDecision}
@@ -211,28 +228,34 @@ export function ReviewPane({
             onCancelEdit={onCancelEdit}
             onSaveEdit={onSaveEdit}
             onDeleteSpan={onDeleteSpan}
+            onStartRewrite={onStartRewrite}
+            onCancelRewrite={onCancelRewrite}
+            onSaveRewrite={onSaveRewrite}
           />
         </div>
       </div>
 
       <footer className="shortcut-bar" aria-label="Keyboard shortcuts">
         <span>
-          <kbd>j</kbd>/<kbd>k</kbd> next/prev span
+          <kbd>j</kbd> <kbd>k</kbd> next and previous mark
         </span>
         <span>
-          <kbd>a</kbd> accept
+          <kbd>a</kbd> black out
         </span>
         <span>
-          <kbd>r</kbd> reject
+          <kbd>r</kbd> keep
         </span>
         <span>
-          <kbd>e</kbd> edit span / black out selection
+          <kbd>w</kbd> rewrite in your words
         </span>
         <span>
-          <kbd>p</kbd> preview █████
+          <kbd>e</kbd> edit, or black out a selection
         </span>
         <span>
-          <kbd>[</kbd>/<kbd>]</kbd> prev/next reference
+          <kbd>p</kbd> preview
+        </span>
+        <span>
+          <kbd>[</kbd> <kbd>]</kbd> previous and next reference
         </span>
       </footer>
     </main>

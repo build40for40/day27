@@ -127,6 +127,24 @@ describe('applyBlackouts', () => {
     expect(result).toBe('Hello █████!');
   });
 
+  it('uses the admin\'s own words for a span with a replacement', () => {
+    const original = 'Priya finished her thesis early.';
+    const result = applyBlackouts(original, [
+      { start: 0, end: 5 },
+      { start: 15, end: 18, replacement: 'their' },
+    ]);
+    expect(result).toBe('█████ finished their thesis early.');
+  });
+
+  it('falls back to █████ when a rewrite overlaps another span', () => {
+    const original = 'Hello Priya Patel!';
+    const result = applyBlackouts(original, [
+      { start: 6, end: 11, replacement: 'the applicant' },
+      { start: 6, end: 17 },
+    ]);
+    expect(result).toBe('Hello █████!');
+  });
+
   it('returns original text unchanged when spans array is empty', () => {
     const original = 'Completely clean reference.';
     expect(applyBlackouts(original, [])).toBe(original);
