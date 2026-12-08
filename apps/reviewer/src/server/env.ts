@@ -115,6 +115,14 @@ export function loadServerConfig(
 
   const clientDistDir = path.join(repoRoot, 'apps', 'reviewer', 'dist', 'client');
   const fixturesPath = path.join(repoRoot, 'fixtures', 'references.json');
+  const rawDbPath = env.REVIEWER_DB_PATH?.trim();
+  const dbPath = rawDbPath
+    ? rawDbPath === ':memory:'
+      ? ':memory:'
+      : path.resolve(repoRoot, rawDbPath)
+    : mockMode
+      ? ':memory:'
+      : path.join(repoRoot, 'data', 'clara.db');
 
   return {
     host: DEFAULT_HOST,
@@ -126,6 +134,7 @@ export function loadServerConfig(
     resolvedModel,
     scanConcurrency,
     repoRoot,
+    dbPath,
     envFilePath,
     clientDistDir,
     fixturesPath,

@@ -5,6 +5,7 @@ import {
   fetchPrograms,
   fetchReferences,
   fetchScanStatus,
+  refreshApplication,
   selectProgram,
   skipReference,
   startScan,
@@ -75,6 +76,7 @@ export function App() {
   const [pendingSelection, setPendingSelection] =
     useState<TextSelectionRange | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRefreshingApp, setIsRefreshingApp] = useState(false);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const prevScanStateRef = useRef<ScanStatusResponse['state']>('idle');
@@ -158,18 +160,24 @@ export function App() {
               }
             : prev,
         );
-        setItems([]);
-        setWorkingSpansByItem({});
         setSelectedItemId(null);
         setSelectedSpanId(null);
         setEditingSpanId(null);
         setPendingSelection(null);
-        setScanStatus(IDLE_SCAN_STATUS);
-        prevScanStateRef.current = 'idle';
+        setWorkingSpansByItem({});
+        const [nextStatus] = await Promise.all([
+          fetchScanStatus(),
+          loadReferences(),
+        ]);
+        setScanStatus(nextStatus);
+        prevScanStateRef.current = nextStatus.state;
+        prevFlaggedRef.current = nextStatus.flagged;
         pushToast(
           'info',
           'Switched program',
-          `${res.programName} — click "Scan References" to scan.`,
+          nextStatus.canResume
+            ? `${res.programName} — paused scan restored. Click "Resume Scan" to continue.`
+            : `${res.programName} — click "Scan References" to scan.`,
         );
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Could not switch program';
@@ -178,7 +186,7 @@ export function App() {
         setIsSwitchingProgram(false);
       }
     },
-    [pushToast],
+    [loadReferences, pushToast],
   );
 
   // Initial bootstrap: health, scan status, accessible programs, and existing references
@@ -581,6 +589,59 @@ export function App() {
     }
   }, [selectedItem, items, pushToast, advanceToNextPending]);
 
+  const handleRefreshApplication = useCallback(async () => {
+    if (!selectedItem || isRefreshingApp) {
+      return;
+    }
+
+    setIsRefreshingApp(true);
+    try {
+      const res = await refreshApplication(selectedItem.applicationId);
+      setItems((prev) => {
+        const returnedById = new Map(res.items.map((item) => [item.id, item]));
+        const next: ReviewItem[] = [];
+        for (const existing of prev) {
+          if (existing.applicationId !== res.applicationId) {
+            next.push(existing);
+          } else if (returnedById.has(existing.id)) {
+            next.push(returnedById.get(existing.id)!);
+            returnedById.delete(existing.id);
+          }
+        }
+        for (const added of returnedById.values()) {
+          next.push(added);
+        }
+        return next;
+      });
+
+      if (res.changedCount > 0) {
+        setWorkingSpansByItem((prev) => {
+          const next = { ...prev };
+          for (const item of res.items) {
+            next[item.id] = toWorkingSpans(item);
+          }
+          return next;
+        });
+        pushToast(
+          'info',
+          'Updated — reference text changed and re-checked',
+          `${res.changedCount} reference(s) updated from SurveyMonkey Apply.`,
+        );
+      } else {
+        pushToast(
+          'success',
+          'Up to date — reference text unchanged',
+          'Synced latest metadata from SurveyMonkey Apply.',
+        );
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Refresh failed';
+      pushToast('error', 'Could not fetch latest', msg);
+    } finally {
+      setIsRefreshingApp(false);
+    }
+  }, [selectedItem, isRefreshingApp, pushToast]);
+
   // Global keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -743,6 +804,7 @@ export function App() {
           editingSpanId={editingSpanId}
           previewBlackout={previewBlackout}
           isSubmitting={isSubmitting}
+          isRefreshing={isRefreshingApp}
           pendingSelection={pendingSelection}
           onSelectSpan={setSelectedSpanId}
           onSetDecision={handleSetDecision}
@@ -759,6 +821,7 @@ export function App() {
           onAddSelectionSpan={handleAddSelectionSpan}
           onApprove={() => void handleApprove()}
           onSkip={() => void handleSkip()}
+          onRefreshApplication={() => void handleRefreshApplication()}
         />
       </div>
 

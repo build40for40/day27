@@ -268,6 +268,19 @@ export function createReviewerRequestHandler(
           return;
         }
 
+        const refreshAppMatch = /^\/api\/applications\/([^/]+)\/refresh$/.exec(
+          pathname,
+        );
+        if (method === 'POST' && refreshAppMatch) {
+          const applicationId = Number(refreshAppMatch[1]!);
+          if (!Number.isInteger(applicationId) || applicationId <= 0) {
+            throw new HttpError(400, 'Invalid applicationId.');
+          }
+          const result = await service.refreshApplication(applicationId);
+          sendJson(res, 200, result);
+          return;
+        }
+
         sendJson(res, 404, { error: 'Not found' });
         return;
       }

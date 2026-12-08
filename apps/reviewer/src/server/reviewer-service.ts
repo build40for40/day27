@@ -1,9 +1,11 @@
 import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import {
   createApplyClient,
   formatAuditNote,
   getApplicantId,
   isTaskAlreadyChecked,
+  parseAuditNote,
   type ApplyApplication,
   type ApplyNote,
   type ApplyProgram,
@@ -15,9 +17,17 @@ import {
 import {
   applyBlackouts,
   checkReferencesBatch,
+  type BlackoutSpan,
   type CheckReferenceInput,
   type ResolvedModel,
 } from '@day27/checker';
+import {
+  ReviewerDb,
+  type ApplicationRow,
+  type ReferenceDbStatus,
+  type ReferenceWithAppRow,
+  type ScanRow,
+} from './db.js';
 import {
   buildPatchedTaskData,
   extractApplicantFromUser,
@@ -36,7 +46,9 @@ import {
   type ProgramOption,
   type ProgramsResponse,
   type ReferencesResponse,
+  type RefreshApplicationResponse,
   type ReviewItem,
+  type ReviewStatus,
   type ScanErrorEntry,
   type ScanStartResponse,
   type ScanStatusResponse,
@@ -99,8 +111,10 @@ interface PendingCheckCandidate {
 
 export interface ReviewerServiceOptions {
   config: ServerConfig;
+  dbPath?: string;
   applyClient?: ApplyClientLike;
   model?: ResolvedModel;
+  checkBatch?: typeof checkReferencesBatch;
   loadFixtures?: () => Promise<FixtureReference[]>;
   now?: () => Date;
 }
@@ -117,12 +131,142 @@ function toPublicReviewItem(item: StoredReviewItem): ReviewItem {
     taskId: item.taskId,
     questionId: item.questionId,
     taskUpdatedAt: item.taskUpdatedAt,
+    ...(item.lastSyncedAt !== undefined
+      ? { lastSyncedAt: item.lastSyncedAt }
+      : {}),
     applicantName: item.applicantName,
     ...(item.refereeName !== undefined ? { refereeName: item.refereeName } : {}),
     originalText: item.originalText,
     spans: item.spans,
     status: item.status,
   };
+}
+
+function parseJsonSafe<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function dbRowToStoredReviewItem(row: ReferenceWithAppRow): StoredReviewItem {
+  const status: ReviewStatus =
+    row.status === 'approved' || row.status === 'cleared'
+      ? row.status
+      : 'pending';
+  const spans = parseJsonSafe<BlackoutSpan[]>(row.spans_json, []);
+  const rawTaskData = parseJsonSafe<Record<string, unknown> | null>(
+    row.raw_task_data_json,
+    null,
+  );
+  const answerShape: TaskAnswerShape =
+    row.answer_shape === 'string' ||
+    row.answer_shape === 'response-object' ||
+    row.answer_shape === 'value-object'
+      ? row.answer_shape
+      : 'string';
+
+  return {
+    id: row.id,
+    applicationId: row.application_id,
+    ...(row.application_ref ? { applicationRef: row.application_ref } : {}),
+    taskId: row.task_id,
+    ...(row.recommendation_id !== null
+      ? { recommendationId: row.recommendation_id }
+      : {}),
+    questionId: row.question_id,
+    taskUpdatedAt: row.apply_updated_at ?? '',
+    lastSyncedAt: row.last_synced_at,
+    applicantName: formatPersonName(
+      row.applicant_first_name,
+      row.applicant_last_name,
+      row.applicant_id !== null
+        ? `Applicant #${row.applicant_id}`
+        : `Application #${row.application_id}`,
+    ),
+    ...(row.referee_name ? { refereeName: row.referee_name } : {}),
+    originalText: row.original_text,
+    spans,
+    status,
+    answerShape,
+    rawTaskData,
+    programId: row.program_id,
+    ...(row.program_name ? { programName: row.program_name } : {}),
+  };
+}
+
+function appRowToApplyApplication(row: ApplicationRow): ApplyApplication {
+  const hasName =
+    row.applicant_first_name.trim().length > 0 ||
+    row.applicant_last_name.trim().length > 0;
+  return {
+    id: row.application_id,
+    ...(row.reference_id ? { reference_id: row.reference_id } : {}),
+    program: row.program_id,
+    applicant: hasName
+      ? {
+          id: row.applicant_id ?? 0,
+          first_name: row.applicant_first_name,
+          last_name: row.applicant_last_name,
+        }
+      : (row.applicant_id ?? 0),
+    ...(row.apply_updated_at ? { updated_at: row.apply_updated_at } : {}),
+  };
+}
+
+function findMatchingAuditNote(
+  notes: readonly ApplyNote[],
+  taskId: number,
+  questionId: string,
+  taskUpdatedAt?: string,
+  recommendationId?: number,
+): { status: 'approved' | 'cleared'; noteId: string | null } | null {
+  if (
+    !isTaskAlreadyChecked(
+      notes,
+      taskId,
+      questionId,
+      taskUpdatedAt,
+      recommendationId,
+    )
+  ) {
+    return null;
+  }
+
+  let matchedStatus: 'approved' | 'cleared' = 'approved';
+  let matchedNoteId: string | null = null;
+  const taskTime = taskUpdatedAt ? Date.parse(taskUpdatedAt) : Number.NaN;
+
+  for (const note of notes) {
+    const parsed = parseAuditNote(note.content);
+    if (
+      !parsed ||
+      parsed.metadata.taskId !== taskId ||
+      parsed.metadata.questionId !== questionId ||
+      parsed.metadata.recommendationId !== recommendationId
+    ) {
+      continue;
+    }
+
+    let isRecent = true;
+    if (taskUpdatedAt && parsed.metadata.taskUpdatedAt !== taskUpdatedAt) {
+      const noteTime = Date.parse(parsed.metadata.taskUpdatedAt);
+      isRecent =
+        !Number.isNaN(taskTime) &&
+        !Number.isNaN(noteTime) &&
+        noteTime >= taskTime;
+    }
+
+    if (isRecent) {
+      matchedStatus =
+        parsed.metadata.status === 'clear' ? 'cleared' : 'approved';
+      matchedNoteId = note.id !== undefined ? String(note.id) : null;
+    }
+  }
+
+  return { status: matchedStatus, noteId: matchedNoteId };
 }
 
 function summarizeBlackouts(spans: readonly ApproveSpanInput[]): string {
@@ -204,11 +348,26 @@ function validateApproveBody(
   };
 }
 
+function createIdleScanStatus(): ScanStatusResponse {
+  return {
+    state: 'idle',
+    phase: 'idle',
+    canResume: false,
+    scanned: 0,
+    total: 0,
+    flagged: 0,
+    skipped: 0,
+    errors: [],
+  };
+}
+
 export class ReviewerService {
   private readonly config: ServerConfig;
   private readonly resolvedModel: ResolvedModel;
+  private readonly checkBatchFn: typeof checkReferencesBatch;
   private readonly loadFixturesFn: () => Promise<FixtureReference[]>;
   private readonly now: () => Date;
+  private readonly db: ReviewerDb;
 
   private readonly injectedApplyClient: ApplyClientLike | null;
   private applyClient: ApplyClientLike | null;
@@ -223,9 +382,12 @@ export class ReviewerService {
   private activeJobId: string | null = null;
   private activeScanPromise: Promise<void> | null = null;
   private activeAbortController: AbortController | null = null;
+  private resumableScanId: number | null = null;
   private liveSession: {
+    scanId: number;
     programId: number;
     programName: string;
+    totalApps: number;
     applications: ApplyApplication[];
     nextAppIndex: number;
     retryAppIndices: number[];
@@ -237,20 +399,12 @@ export class ReviewerService {
     nextFixtureIndex: number;
     retryFixtureIndices: number[];
   } | null = null;
-  private scanStatus: ScanStatusResponse = {
-    state: 'idle',
-    phase: 'idle',
-    canResume: false,
-    scanned: 0,
-    total: 0,
-    flagged: 0,
-    skipped: 0,
-    errors: [],
-  };
+  private scanStatus: ScanStatusResponse = createIdleScanStatus();
 
   constructor(options: ReviewerServiceOptions) {
     this.config = options.config;
     this.resolvedModel = options.model ?? options.config.resolvedModel;
+    this.checkBatchFn = options.checkBatch ?? checkReferencesBatch;
     this.injectedApplyClient = options.applyClient ?? null;
     this.applyClient = options.applyClient ?? null;
     this.selectedProgramName = options.config.programName;
@@ -261,6 +415,125 @@ export class ReviewerService {
         const raw = await readFile(this.config.fixturesPath, 'utf8');
         return JSON.parse(raw) as FixtureReference[];
       });
+
+    const dbPath =
+      options.dbPath ??
+      options.config.dbPath ??
+      (options.config.mockMode
+        ? ':memory:'
+        : path.join(options.config.repoRoot, 'data', 'clara.db'));
+    this.db = new ReviewerDb(dbPath, this.now);
+
+    this.hydrateFromDb();
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  private hydrateFromDb(): void {
+    this.items.clear();
+    this.resumableScanId = null;
+
+    const programRow =
+      this.selectedProgramId !== undefined
+        ? this.db.getProgram(this.selectedProgramId)
+        : this.db.findProgramByName(this.selectedProgramName);
+
+    if (!programRow) {
+      this.scanStatus = createIdleScanStatus();
+      return;
+    }
+
+    this.selectedProgramId = programRow.program_id;
+
+    const refRows = this.db.listReferencesForProgram(programRow.program_id, {
+      includeClean: false,
+    });
+    for (const row of refRows) {
+      this.items.set(row.id, dbRowToStoredReviewItem(row));
+    }
+
+    const latestScan = this.db.getLatestScanForProgram(programRow.program_id);
+    if (!latestScan) {
+      this.scanStatus = createIdleScanStatus();
+      return;
+    }
+
+    const errorRows = this.db.listScanErrors(latestScan.id, 50);
+    const errors: ScanErrorEntry[] = errorRows.map((err) => ({
+      ...(err.reference_id
+        ? { id: err.reference_id }
+        : err.application_id !== null
+          ? { id: String(err.application_id) }
+          : {}),
+      message: err.message,
+      at: err.created_at,
+    }));
+
+    this.scanStatus = this.scanRowToStatus(latestScan, errors);
+    if (latestScan.status === 'paused') {
+      this.resumableScanId = latestScan.id;
+    }
+  }
+
+  private scanRowToStatus(
+    scan: ScanRow,
+    errors: ScanErrorEntry[],
+  ): ScanStatusResponse {
+    const base = {
+      applicationsFetched: scan.applications_processed,
+      applicationsTotal: scan.applications_total,
+      referencesFound: scan.references_checked,
+      scanned: scan.references_checked,
+      total: scan.references_checked,
+      flagged: scan.references_flagged,
+      skipped: scan.references_skipped,
+      errors,
+    };
+
+    if (scan.status === 'paused') {
+      return {
+        ...base,
+        state: 'paused',
+        phase: 'paused',
+        canResume: true,
+        detail: `Paused at ${scan.applications_processed} / ${scan.applications_total} apps · ${scan.references_checked} checked (${scan.references_flagged} flagged, ${scan.references_skipped} skipped).`,
+      };
+    }
+
+    if (scan.status === 'error') {
+      return {
+        ...base,
+        state: 'error',
+        phase: 'error',
+        canResume: scan.applications_processed < scan.applications_total,
+        error: scan.last_error ?? 'Scan failed.',
+        detail: scan.last_error ?? 'Scan failed.',
+      };
+    }
+
+    if (scan.status === 'done') {
+      const totalErrors = errors.length;
+      return {
+        ...base,
+        state: 'done',
+        phase: 'done',
+        canResume: false,
+        detail:
+          totalErrors > 0
+            ? `Scan complete: ${scan.references_checked} checked, ${scan.references_flagged} flagged, ${scan.references_skipped} skipped (${totalErrors} warning${totalErrors === 1 ? '' : 's'}).`
+            : `Scan complete: ${scan.references_checked} checked, ${scan.references_flagged} flagged, ${scan.references_skipped} skipped.`,
+      };
+    }
+
+    return {
+      ...base,
+      state: 'paused',
+      phase: 'paused',
+      canResume: true,
+      detail: `Paused at ${scan.applications_processed} / ${scan.applications_total} apps · ${scan.references_checked} checked (${scan.references_flagged} flagged, ${scan.references_skipped} skipped).`,
+    };
   }
 
   getHealth(): HealthResponse {
@@ -364,23 +637,13 @@ export class ReviewerService {
       this.applyClient = null;
     }
 
-    // Clear stale scan results and any paused session from the previous program.
-    this.items.clear();
+    // Clear in-memory session state and hydrate the selected program from SQLite.
     this.liveSession = null;
     this.mockSession = null;
     this.activeJobId = null;
     this.activeScanPromise = null;
     this.activeAbortController = null;
-    this.scanStatus = {
-      state: 'idle',
-      phase: 'idle',
-      canResume: false,
-      scanned: 0,
-      total: 0,
-      flagged: 0,
-      skipped: 0,
-      errors: [],
-    };
+    this.hydrateFromDb();
 
     return {
       ok: true,
@@ -398,14 +661,26 @@ export class ReviewerService {
     };
   }
 
-  private recordScanError(message: string, id?: string): void {
+  private recordScanError(
+    message: string,
+    opts?: { id?: string; applicationId?: number; scanId?: number },
+  ): void {
+    const at = this.now().toISOString();
     const entry: ScanErrorEntry = {
-      ...(id !== undefined ? { id } : {}),
+      ...(opts?.id !== undefined ? { id: opts.id } : {}),
       message,
-      at: this.now().toISOString(),
+      at,
     };
     const next = [...(this.scanStatus.errors ?? []), entry].slice(-50);
     this.scanStatus.errors = next;
+
+    const scanId = opts?.scanId ?? this.liveSession?.scanId;
+    if (scanId !== undefined) {
+      this.db.addScanError(scanId, message, at, {
+        applicationId: opts?.applicationId ?? null,
+        referenceId: opts?.id ?? null,
+      });
+    }
   }
 
   stopScan(): ScanStopResponse {
@@ -443,9 +718,10 @@ export class ReviewerService {
 
     const canResumeLive =
       !this.config.mockMode &&
-      this.liveSession !== null &&
-      this.liveSession.programName.trim().toLowerCase() ===
-        this.selectedProgramName.trim().toLowerCase();
+      ((this.liveSession !== null &&
+        this.liveSession.programName.trim().toLowerCase() ===
+          this.selectedProgramName.trim().toLowerCase()) ||
+        this.resumableScanId !== null);
     const canResumeMock = this.config.mockMode && this.mockSession !== null;
     const shouldResume = Boolean(options.resume) && (canResumeLive || canResumeMock);
 
@@ -467,6 +743,7 @@ export class ReviewerService {
     } else {
       this.liveSession = null;
       this.mockSession = null;
+      this.resumableScanId = null;
       this.scanStatus = {
         state: 'running',
         phase: 'loading-programs',
@@ -486,7 +763,17 @@ export class ReviewerService {
     const runPromise = this.runScan(abortController.signal)
       .catch((err: unknown) => {
         if (abortController.signal.aborted) {
-          const hasSession = this.liveSession !== null || this.mockSession !== null;
+          const hasSession =
+            this.liveSession !== null ||
+            this.mockSession !== null ||
+            this.resumableScanId !== null;
+          if (this.liveSession) {
+            this.persistScanCounters(this.liveSession.scanId, {
+              status: 'paused',
+              pausedAt: this.now().toISOString(),
+            });
+            this.resumableScanId = this.liveSession.scanId;
+          }
           this.scanStatus = {
             ...this.scanStatus,
             state: 'paused',
@@ -500,6 +787,13 @@ export class ReviewerService {
           err instanceof Error ? err.message : 'Unexpected error during scan.';
         this.recordScanError(message);
         console.error(`[reviewer] Scan failed: ${message}`);
+        if (this.liveSession) {
+          this.persistScanCounters(this.liveSession.scanId, {
+            status: 'error',
+            completedAt: this.now().toISOString(),
+            lastError: message,
+          });
+        }
         this.scanStatus = {
           ...this.scanStatus,
           state: 'error',
@@ -538,10 +832,34 @@ export class ReviewerService {
     return this.applyClient;
   }
 
+  private persistScanCounters(
+    scanId: number,
+    extra: {
+      status?: 'running' | 'paused' | 'done' | 'error';
+      pausedAt?: string | null;
+      completedAt?: string | null;
+      lastError?: string | null;
+    } = {},
+  ): void {
+    this.db.updateScanProgress(scanId, {
+      ...extra,
+      applicationsTotal: this.scanStatus.applicationsTotal ?? 0,
+      applicationsProcessed: this.scanStatus.applicationsFetched ?? 0,
+      referencesChecked: this.scanStatus.scanned,
+      referencesFlagged: this.scanStatus.flagged,
+      referencesSkipped: this.scanStatus.skipped,
+    });
+  }
+
   private async checkSingleCandidate(
     candidate: PendingCheckCandidate,
     signal: AbortSignal,
-  ): Promise<{ aborted: boolean; ok: boolean; error?: string }> {
+  ): Promise<{
+    aborted: boolean;
+    ok: boolean;
+    spans?: BlackoutSpan[];
+    error?: string;
+  }> {
     const input: CheckReferenceInput = {
       id: candidate.id,
       text: candidate.text,
@@ -552,7 +870,7 @@ export class ReviewerService {
         : {}),
     };
 
-    const [itemResult] = await checkReferencesBatch([input], {
+    const [itemResult] = await this.checkBatchFn([input], {
       model: this.resolvedModel,
       concurrency: 1,
       abortSignal: signal,
@@ -567,7 +885,35 @@ export class ReviewerService {
     }
 
     if (itemResult.ok) {
-      if (itemResult.result.spans.length > 0) {
+      const nowIso = this.now().toISOString();
+      const spans = itemResult.result.spans;
+      const status: ReferenceDbStatus = spans.length > 0 ? 'pending' : 'clean';
+
+      if (candidate.programId !== undefined) {
+        this.db.upsertReference({
+          id: candidate.id,
+          applicationId: candidate.applicationId,
+          programId: candidate.programId,
+          taskId: candidate.taskId,
+          recommendationId: candidate.recommendationId ?? null,
+          questionId: candidate.questionId,
+          refereeName: candidate.refereeName ?? null,
+          applyUpdatedAt: candidate.taskUpdatedAt || null,
+          originalText: candidate.text,
+          answerShape: candidate.answerShape,
+          rawTaskDataJson: candidate.rawTaskData
+            ? JSON.stringify(candidate.rawTaskData)
+            : null,
+          status,
+          spansJson: JSON.stringify(spans),
+          checkedAt: nowIso,
+          checkedProvider: this.resolvedModel.provider,
+          checkedModel: this.resolvedModel.modelId,
+          lastSyncedAt: nowIso,
+        });
+      }
+
+      if (spans.length > 0) {
         this.items.set(candidate.id, {
           id: candidate.id,
           applicationId: candidate.applicationId,
@@ -580,12 +926,13 @@ export class ReviewerService {
             : {}),
           questionId: candidate.questionId,
           taskUpdatedAt: candidate.taskUpdatedAt,
+          lastSyncedAt: nowIso,
           applicantName: candidate.applicantName,
           ...(candidate.refereeName !== undefined
             ? { refereeName: candidate.refereeName }
             : {}),
           originalText: candidate.text,
-          spans: itemResult.result.spans,
+          spans,
           status: 'pending',
           answerShape: candidate.answerShape,
           rawTaskData: candidate.rawTaskData,
@@ -593,12 +940,17 @@ export class ReviewerService {
           programName: candidate.programName,
         });
         this.scanStatus.flagged += 1;
+      } else {
+        this.items.delete(candidate.id);
       }
       this.scanStatus.scanned += 1;
-      return { aborted: false, ok: true };
+      return { aborted: false, ok: true, spans };
     }
 
-    this.recordScanError(itemResult.error.message, candidate.id);
+    this.recordScanError(itemResult.error.message, {
+      id: candidate.id,
+      applicationId: candidate.applicationId,
+    });
     this.scanStatus.scanned += 1;
     return { aborted: false, ok: false, error: itemResult.error.message };
   }
@@ -612,6 +964,10 @@ export class ReviewerService {
   }
 
   private async runMockScan(signal: AbortSignal): Promise<void> {
+    const programId = this.selectedProgramId ?? 0;
+    const nowIso = this.now().toISOString();
+    this.db.upsertProgram(programId, this.selectedProgramName, nowIso);
+
     if (!this.mockSession) {
       const fixtures = await this.loadFixturesFn();
       this.mockSession = {
@@ -620,6 +976,18 @@ export class ReviewerService {
         retryFixtureIndices: [],
       };
       this.scanStatus.applicationsTotal = fixtures.length;
+
+      this.db.upsertApplications(
+        fixtures.map((fixture, i) => ({
+          applicationId: 1001 + i,
+          programId,
+          referenceId: fixture.id,
+          applicantId: 5001 + i,
+          applicantFirstName: fixture.applicantFirstName,
+          applicantLastName: fixture.applicantLastName,
+          applyUpdatedAt: MOCK_TASK_UPDATED_AT,
+        })),
+      );
     }
 
     const session = this.mockSession;
@@ -688,7 +1056,7 @@ export class ReviewerService {
           rawTaskData: {
             [questionId]: { response: fixture.text },
           },
-          programId: 0,
+          programId,
           programName: this.selectedProgramName,
         };
 
@@ -709,6 +1077,10 @@ export class ReviewerService {
           checkFailures += 1;
           firstCheckError ??= outcome.error;
         }
+        this.db.markApplicationSynced(applicationId, {
+          lastSyncedAt: this.now().toISOString(),
+          syncError: null,
+        });
         this.scanStatus.applicationsFetched =
           (this.scanStatus.applicationsFetched ?? 0) + 1;
         this.scanStatus.detail = `Checking fixtures: ${this.scanStatus.applicationsFetched} / ${session.fixtures.length} (${this.scanStatus.flagged} flagged, ${this.scanStatus.skipped} skipped)...`;
@@ -754,6 +1126,40 @@ export class ReviewerService {
   private async runLiveScan(signal: AbortSignal): Promise<void> {
     const client = this.getOrCreateApplyClient();
 
+    if (!this.liveSession && this.resumableScanId !== null) {
+      const scanRow = this.db.getScan(this.resumableScanId);
+      const programRow = scanRow ? this.db.getProgram(scanRow.program_id) : null;
+      if (scanRow && programRow) {
+        const remainingRows = this.db.listRemainingApplicationsForScan(
+          scanRow.program_id,
+          scanRow.id,
+        );
+        const remainingApps = remainingRows.map(appRowToApplyApplication);
+        this.db.updateScanProgress(scanRow.id, {
+          status: 'running',
+          pausedAt: null,
+        });
+        this.liveSession = {
+          scanId: scanRow.id,
+          programId: scanRow.program_id,
+          programName: programRow.name,
+          totalApps: scanRow.applications_total,
+          applications: remainingApps,
+          nextAppIndex: 0,
+          retryAppIndices: [],
+          userCache: new Map(),
+          checkedRefIds: new Set(),
+        };
+      } else {
+        this.resumableScanId = null;
+      }
+    } else if (this.liveSession) {
+      this.db.updateScanProgress(this.liveSession.scanId, {
+        status: 'running',
+        pausedAt: null,
+      });
+    }
+
     if (!this.liveSession) {
       this.scanStatus = {
         ...this.scanStatus,
@@ -789,6 +1195,10 @@ export class ReviewerService {
         );
       }
 
+      const nowIso = this.now().toISOString();
+      this.selectedProgramId = program.id;
+      this.db.upsertProgram(program.id, program.name, nowIso);
+
       this.scanStatus = {
         ...this.scanStatus,
         phase: 'listing-applications',
@@ -807,9 +1217,32 @@ export class ReviewerService {
         return;
       }
 
+      this.db.upsertApplications(
+        applications.map((app) => {
+          const inline = extractInlineApplicantName(app);
+          return {
+            applicationId: app.id,
+            programId: program.id,
+            referenceId: app.reference_id ?? null,
+            applicantId: getApplicantId(app) || null,
+            applicantFirstName: inline?.firstName ?? '',
+            applicantLastName: inline?.lastName ?? '',
+            applyUpdatedAt: app.updated_at ?? null,
+          };
+        }),
+      );
+
+      const scanRow = this.db.createScan(
+        program.id,
+        this.now().toISOString(),
+        applications.length,
+      );
+
       this.liveSession = {
+        scanId: scanRow.id,
         programId: program.id,
         programName: program.name,
+        totalApps: applications.length,
         applications,
         nextAppIndex: 0,
         retryAppIndices: [],
@@ -826,7 +1259,8 @@ export class ReviewerService {
     }
 
     const session = this.liveSession;
-    const totalApps = session.applications.length;
+    const totalApps = session.totalApps;
+    const batchAppsCount = session.applications.length;
 
     this.scanStatus = {
       ...this.scanStatus,
@@ -841,7 +1275,7 @@ export class ReviewerService {
       if (session.retryAppIndices.length > 0) {
         return session.retryAppIndices.shift()!;
       }
-      if (session.nextAppIndex < totalApps) {
+      if (session.nextAppIndex < batchAppsCount) {
         const i = session.nextAppIndex;
         session.nextAppIndex += 1;
         return i;
@@ -856,6 +1290,11 @@ export class ReviewerService {
       }
 
       let completedApp = false;
+      let appSyncError: string | null = null;
+      const resolvedApplicantBox: {
+        value: { firstName: string; lastName: string } | null;
+      } = { value: null };
+
       try {
         const tasks = await client.listApplicationTasks(app.id);
         if (signal.aborted) {
@@ -879,24 +1318,35 @@ export class ReviewerService {
           return;
         }
 
-        let applicantInfo: { firstName: string; lastName: string } | null = null;
         const resolveApplicant = async () => {
-          if (applicantInfo) return applicantInfo;
+          if (resolvedApplicantBox.value) return resolvedApplicantBox.value;
           const inline = extractInlineApplicantName(app);
           if (inline) {
-            applicantInfo = inline;
-            return applicantInfo;
+            resolvedApplicantBox.value = inline;
+            return resolvedApplicantBox.value;
           }
           const applicantId = getApplicantId(app);
           const cached = session.userCache.get(applicantId);
           if (cached) {
-            applicantInfo = cached;
-            return applicantInfo;
+            resolvedApplicantBox.value = cached;
+            return resolvedApplicantBox.value;
+          }
+          const dbApp = this.db.getApplication(app.id);
+          if (
+            dbApp &&
+            (dbApp.applicant_first_name.trim() || dbApp.applicant_last_name.trim())
+          ) {
+            resolvedApplicantBox.value = {
+              firstName: dbApp.applicant_first_name.trim(),
+              lastName: dbApp.applicant_last_name.trim(),
+            };
+            session.userCache.set(applicantId, resolvedApplicantBox.value);
+            return resolvedApplicantBox.value;
           }
           const user = await client.getUser(applicantId);
-          applicantInfo = extractApplicantFromUser(user);
-          session.userCache.set(applicantId, applicantInfo);
-          return applicantInfo;
+          resolvedApplicantBox.value = extractApplicantFromUser(user);
+          session.userCache.set(applicantId, resolvedApplicantBox.value);
+          return resolvedApplicantBox.value;
         };
 
         for (const ref of references) {
@@ -914,15 +1364,47 @@ export class ReviewerService {
             continue;
           }
 
+          const auditMatch = findMatchingAuditNote(
+            notes,
+            ref.taskId,
+            ref.questionId,
+            ref.updatedAt || undefined,
+            ref.recommendationId,
+          );
+          if (auditMatch) {
+            const syncAt = this.now().toISOString();
+            const existingRef = this.db.getReference(id);
+            if (existingRef) {
+              this.db.updateReferenceSyncOnly(id, {
+                lastSyncedAt: syncAt,
+                applyUpdatedAt: ref.updatedAt || null,
+                status: auditMatch.status,
+                applyNoteId: auditMatch.noteId,
+                rawTaskDataJson: ref.rawData ? JSON.stringify(ref.rawData) : null,
+                refereeName: ref.refereeName ?? null,
+              });
+              const stored = this.items.get(id);
+              if (stored) {
+                stored.status = auditMatch.status;
+                stored.lastSyncedAt = syncAt;
+              }
+            }
+            session.checkedRefIds.add(id);
+            this.scanStatus.skipped += 1;
+            continue;
+          }
+
+          // Skip previously checked clean references if the text hasn't changed.
+          const cachedRef = this.db.getReference(id);
           if (
-            isTaskAlreadyChecked(
-              notes,
-              ref.taskId,
-              ref.questionId,
-              ref.updatedAt || undefined,
-              ref.recommendationId,
-            )
+            cachedRef &&
+            cachedRef.status === 'clean' &&
+            cachedRef.original_text.trim() === ref.text.trim()
           ) {
+            this.db.updateReferenceSyncOnly(id, {
+              lastSyncedAt: this.now().toISOString(),
+              applyUpdatedAt: ref.updatedAt || null,
+            });
             session.checkedRefIds.add(id);
             this.scanStatus.skipped += 1;
             continue;
@@ -993,15 +1475,33 @@ export class ReviewerService {
         }
         const message =
           err instanceof Error ? err.message : 'Failed reading application';
-        this.recordScanError(
-          `Application #${app.id}: ${message}`,
-          String(app.id),
-        );
+        appSyncError = message;
+        this.recordScanError(`Application #${app.id}: ${message}`, {
+          id: String(app.id),
+          applicationId: app.id,
+          scanId: session.scanId,
+        });
         completedApp = true;
       } finally {
         if (completedApp) {
+          const syncAt = this.now().toISOString();
           const fetched = (this.scanStatus.applicationsFetched ?? 0) + 1;
           this.scanStatus.applicationsFetched = fetched;
+
+          const resolvedApplicant = resolvedApplicantBox.value;
+          this.db.markApplicationSynced(app.id, {
+            lastSyncedAt: syncAt,
+            lastScanId: session.scanId,
+            syncError: appSyncError,
+            ...(resolvedApplicant
+              ? {
+                  applicantFirstName: resolvedApplicant.firstName,
+                  applicantLastName: resolvedApplicant.lastName,
+                }
+              : {}),
+          });
+          this.persistScanCounters(session.scanId);
+
           if (!signal.aborted) {
             this.scanStatus.detail = `App ${fetched} / ${totalApps} · ${this.scanStatus.scanned} checked (${this.scanStatus.flagged} flagged, ${this.scanStatus.skipped} skipped)...`;
           }
@@ -1011,7 +1511,7 @@ export class ReviewerService {
 
     const workerCount = Math.min(
       this.config.scanConcurrency,
-      Math.max(1, totalApps),
+      Math.max(1, batchAppsCount),
     );
 
     const workers = Array.from({ length: workerCount }, async () => {
@@ -1029,9 +1529,14 @@ export class ReviewerService {
 
     const remaining =
       session.retryAppIndices.length +
-      Math.max(0, totalApps - session.nextAppIndex);
+      Math.max(0, batchAppsCount - session.nextAppIndex);
 
     if (signal.aborted && remaining > 0) {
+      this.persistScanCounters(session.scanId, {
+        status: 'paused',
+        pausedAt: this.now().toISOString(),
+      });
+      this.resumableScanId = session.scanId;
       this.scanStatus = {
         ...this.scanStatus,
         state: 'paused',
@@ -1042,10 +1547,17 @@ export class ReviewerService {
       return;
     }
 
+    const finishedScanId = session.scanId;
     this.liveSession = null;
+    this.resumableScanId = null;
 
     if (checkFailures > 0) {
       const summary = `${checkFailures} of ${this.scanStatus.total} reference checks failed: ${firstCheckError ?? 'Checker failed'}`;
+      this.persistScanCounters(finishedScanId, {
+        status: 'error',
+        completedAt: this.now().toISOString(),
+        lastError: summary,
+      });
       this.scanStatus = {
         ...this.scanStatus,
         state: 'error',
@@ -1057,6 +1569,12 @@ export class ReviewerService {
       return;
     }
 
+    this.persistScanCounters(finishedScanId, {
+      status: 'done',
+      completedAt: this.now().toISOString(),
+      lastError: null,
+    });
+
     const totalErrors = this.scanStatus.errors?.length ?? 0;
     this.scanStatus = {
       ...this.scanStatus,
@@ -1067,6 +1585,319 @@ export class ReviewerService {
         totalErrors > 0
           ? `Scan complete: ${this.scanStatus.scanned} checked, ${this.scanStatus.flagged} flagged, ${this.scanStatus.skipped} skipped (${totalErrors} warning${totalErrors === 1 ? '' : 's'}).`
           : `Scan complete: ${this.scanStatus.scanned} checked, ${this.scanStatus.flagged} flagged, ${this.scanStatus.skipped} skipped.`,
+    };
+  }
+
+  async refreshApplication(
+    applicationId: number,
+  ): Promise<RefreshApplicationResponse> {
+    if (!Number.isInteger(applicationId) || applicationId <= 0) {
+      throw new HttpError(400, 'applicationId must be a positive integer.');
+    }
+
+    const nowIso = this.now().toISOString();
+
+    if (this.config.mockMode) {
+      const matchingItems: StoredReviewItem[] = [];
+      for (const item of this.items.values()) {
+        if (item.applicationId === applicationId) {
+          item.lastSyncedAt = nowIso;
+          this.db.updateReferenceSyncOnly(item.id, { lastSyncedAt: nowIso });
+          matchingItems.push(item);
+        }
+      }
+      if (this.db.getApplication(applicationId)) {
+        this.db.markApplicationSynced(applicationId, {
+          lastSyncedAt: nowIso,
+          syncError: null,
+        });
+      }
+      return {
+        ok: true,
+        applicationId,
+        lastSyncedAt: nowIso,
+        changedCount: 0,
+        recheckedCount: 0,
+        items: matchingItems.map(toPublicReviewItem),
+      };
+    }
+
+    const client = this.getOrCreateApplyClient();
+    const [tasks, notes] = await Promise.all([
+      client.listApplicationTasks(applicationId),
+      client.listNotes(applicationId),
+    ]);
+
+    let appRow = this.db.getApplication(applicationId);
+    let programId = appRow?.program_id ?? this.selectedProgramId;
+    const programName =
+      (programId !== undefined ? this.db.getProgram(programId)?.name : null) ??
+      this.selectedProgramName;
+
+    if (appRow) {
+      this.db.markApplicationSynced(applicationId, {
+        lastSyncedAt: nowIso,
+        syncError: null,
+      });
+    } else if (programId !== undefined) {
+      this.db.upsertProgram(programId, programName, nowIso);
+      this.db.upsertApplication({
+        applicationId,
+        programId,
+        applicantFirstName: '',
+        applicantLastName: '',
+      });
+      this.db.markApplicationSynced(applicationId, {
+        lastSyncedAt: nowIso,
+        syncError: null,
+      });
+      appRow = this.db.getApplication(applicationId);
+    }
+
+    const references = extractCompletedReferences(
+      tasks,
+      this.config.referenceFieldIds,
+    );
+
+    let resolvedApplicant: { firstName: string; lastName: string } | null = null;
+    const resolveApplicant = async (): Promise<{
+      firstName: string;
+      lastName: string;
+    }> => {
+      if (resolvedApplicant) return resolvedApplicant;
+      if (
+        appRow &&
+        (appRow.applicant_first_name.trim() || appRow.applicant_last_name.trim())
+      ) {
+        resolvedApplicant = {
+          firstName: appRow.applicant_first_name.trim(),
+          lastName: appRow.applicant_last_name.trim(),
+        };
+        return resolvedApplicant;
+      }
+      if (appRow?.applicant_id) {
+        const user = await client.getUser(appRow.applicant_id);
+        resolvedApplicant = extractApplicantFromUser(user);
+        this.db.markApplicationSynced(applicationId, {
+          lastSyncedAt: nowIso,
+          syncError: null,
+          applicantFirstName: resolvedApplicant.firstName,
+          applicantLastName: resolvedApplicant.lastName,
+        });
+        appRow = this.db.getApplication(applicationId);
+        return resolvedApplicant;
+      }
+      // Fallback: derive from any existing in-memory item for this application
+      const existingItem = Array.from(this.items.values()).find(
+        (i) => i.applicationId === applicationId,
+      );
+      if (existingItem) {
+        const parts = existingItem.applicantName.trim().split(/\s+/);
+        resolvedApplicant = {
+          firstName: parts[0] ?? '',
+          lastName: parts.slice(1).join(' '),
+        };
+        return resolvedApplicant;
+      }
+      resolvedApplicant = { firstName: '', lastName: '' };
+      return resolvedApplicant;
+    };
+
+    let changedCount = 0;
+    let recheckedCount = 0;
+
+    for (const ref of references) {
+      const id =
+        ref.recommendationId !== undefined
+          ? `${applicationId}:${ref.taskId}:${ref.recommendationId}:${ref.questionId}`
+          : `${applicationId}:${ref.taskId}:${ref.questionId}`;
+
+      const auditMatch = findMatchingAuditNote(
+        notes,
+        ref.taskId,
+        ref.questionId,
+        ref.updatedAt || undefined,
+        ref.recommendationId,
+      );
+      const cached = this.db.getReference(id);
+      const textUnchanged =
+        cached !== null && cached.original_text.trim() === ref.text.trim();
+
+      if (textUnchanged) {
+        const nextStatus: ReferenceDbStatus = auditMatch
+          ? auditMatch.status
+          : cached.status;
+        this.db.updateReferenceSyncOnly(id, {
+          lastSyncedAt: nowIso,
+          applyUpdatedAt: ref.updatedAt || cached.apply_updated_at,
+          status: nextStatus,
+          applyNoteId: auditMatch?.noteId ?? cached.apply_note_id,
+          rawTaskDataJson: ref.rawData
+            ? JSON.stringify(ref.rawData)
+            : cached.raw_task_data_json,
+          refereeName: ref.refereeName ?? cached.referee_name,
+        });
+
+        if (nextStatus === 'clean') {
+          this.items.delete(id);
+        } else {
+          const existingMem = this.items.get(id);
+          if (existingMem) {
+            existingMem.status = nextStatus;
+            existingMem.lastSyncedAt = nowIso;
+            existingMem.taskUpdatedAt =
+              ref.updatedAt || existingMem.taskUpdatedAt;
+            if (ref.refereeName) {
+              existingMem.refereeName = ref.refereeName;
+            }
+            if (ref.rawData) {
+              existingMem.rawTaskData = ref.rawData;
+            }
+          } else {
+            const refreshedRows = this.db.listReferencesForApplication(
+              applicationId,
+            );
+            const matchedRow = refreshedRows.find((r) => r.id === id);
+            if (matchedRow) {
+              this.items.set(id, dbRowToStoredReviewItem(matchedRow));
+            }
+          }
+        }
+        continue;
+      }
+
+      // Text changed or newly completed reference
+      changedCount += 1;
+
+      if (auditMatch) {
+        if (programId !== undefined) {
+          this.db.upsertReference({
+            id,
+            applicationId,
+            programId,
+            taskId: ref.taskId,
+            recommendationId: ref.recommendationId ?? null,
+            questionId: ref.questionId,
+            refereeName: ref.refereeName ?? null,
+            applyUpdatedAt: ref.updatedAt || null,
+            originalText: ref.text,
+            answerShape: ref.shape,
+            rawTaskDataJson: ref.rawData ? JSON.stringify(ref.rawData) : null,
+            status: auditMatch.status,
+            spansJson: cached?.spans_json ?? '[]',
+            lastSyncedAt: nowIso,
+            applyNoteId: auditMatch.noteId,
+          });
+          const refreshedRow = this.db
+            .listReferencesForApplication(applicationId)
+            .find((r) => r.id === id);
+          if (refreshedRow) {
+            this.items.set(id, dbRowToStoredReviewItem(refreshedRow));
+          }
+        }
+        continue;
+      }
+
+      const applicant = await resolveApplicant();
+      const input: CheckReferenceInput = {
+        id,
+        text: ref.text,
+        applicantFirstName: applicant.firstName,
+        applicantLastName: applicant.lastName,
+        ...(ref.refereeName !== undefined
+          ? { refereeName: ref.refereeName }
+          : {}),
+      };
+
+      recheckedCount += 1;
+      const [itemResult] = await this.checkBatchFn([input], {
+        model: this.resolvedModel,
+        concurrency: 1,
+      });
+
+      if (!itemResult || !itemResult.ok) {
+        const errMsg =
+          itemResult && !itemResult.ok
+            ? itemResult.error.message
+            : 'Checker returned no result.';
+        throw new HttpError(502, `Failed to re-check reference: ${errMsg}`);
+      }
+
+      const spans = itemResult.result.spans;
+      const nextStatus: ReferenceDbStatus =
+        spans.length > 0 ? 'pending' : 'clean';
+
+      if (programId !== undefined) {
+        this.db.upsertReference({
+          id,
+          applicationId,
+          programId,
+          taskId: ref.taskId,
+          recommendationId: ref.recommendationId ?? null,
+          questionId: ref.questionId,
+          refereeName: ref.refereeName ?? null,
+          applyUpdatedAt: ref.updatedAt || null,
+          originalText: ref.text,
+          answerShape: ref.shape,
+          rawTaskDataJson: ref.rawData ? JSON.stringify(ref.rawData) : null,
+          status: nextStatus,
+          spansJson: JSON.stringify(spans),
+          checkedAt: nowIso,
+          checkedProvider: this.resolvedModel.provider,
+          checkedModel: this.resolvedModel.modelId,
+          lastSyncedAt: nowIso,
+        });
+      }
+
+      if (spans.length > 0) {
+        const applicantName = formatPersonName(
+          applicant.firstName,
+          applicant.lastName,
+          appRow?.applicant_id
+            ? `Applicant #${appRow.applicant_id}`
+            : `Application #${applicationId}`,
+        );
+        this.items.set(id, {
+          id,
+          applicationId,
+          ...(appRow?.reference_id
+            ? { applicationRef: appRow.reference_id }
+            : {}),
+          taskId: ref.taskId,
+          ...(ref.recommendationId !== undefined
+            ? { recommendationId: ref.recommendationId }
+            : {}),
+          questionId: ref.questionId,
+          taskUpdatedAt: ref.updatedAt,
+          lastSyncedAt: nowIso,
+          applicantName,
+          ...(ref.refereeName !== undefined
+            ? { refereeName: ref.refereeName }
+            : {}),
+          originalText: ref.text,
+          spans,
+          status: 'pending',
+          answerShape: ref.shape,
+          rawTaskData: ref.rawData,
+          programId,
+          programName,
+        });
+      } else {
+        this.items.delete(id);
+      }
+    }
+
+    const updatedItems = Array.from(this.items.values())
+      .filter((item) => item.applicationId === applicationId)
+      .map(toPublicReviewItem);
+
+    return {
+      ok: true,
+      applicationId,
+      lastSyncedAt: nowIso,
+      changedCount,
+      recheckedCount,
+      items: updatedItems,
     };
   }
 
@@ -1167,7 +1998,37 @@ export class ReviewerService {
       }
     }
 
+    const persistedSpans: BlackoutSpan[] = body.spans.map((span, idx) => {
+      const existing = item.spans.find(
+        (s) => s.start === span.start && s.end === span.end,
+      );
+      return {
+        id: existing?.id ?? `approved-${idx}`,
+        start: span.start,
+        end: span.end,
+        text: span.text,
+        kind: span.kind,
+        source: existing?.source ?? 'ai',
+        reason: span.reason ?? existing?.reason ?? '',
+      };
+    });
+
     item.status = 'approved';
+    item.spans = persistedSpans;
+
+    const patchedJson = JSON.stringify(patchedData);
+    this.db.updateReferenceStatus(item.id, {
+      status: 'approved',
+      spansJson: JSON.stringify(persistedSpans),
+      applyNoteId: noteId !== undefined ? String(noteId) : null,
+      rawTaskDataJson: patchedJson,
+    });
+    this.db.updateSiblingTaskData(
+      item.applicationId,
+      item.taskId,
+      item.recommendationId ?? null,
+      patchedJson,
+    );
 
     return {
       ok: true,
@@ -1252,6 +2113,10 @@ export class ReviewerService {
     }
 
     item.status = 'cleared';
+    this.db.updateReferenceStatus(item.id, {
+      status: 'cleared',
+      applyNoteId: noteId !== undefined ? String(noteId) : null,
+    });
 
     return {
       ok: true,

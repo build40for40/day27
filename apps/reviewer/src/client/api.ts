@@ -5,6 +5,7 @@ import type {
   ProgramOption,
   ProgramsResponse,
   ReferencesResponse,
+  RefreshApplicationResponse,
   ScanStartResponse,
   ScanStatusResponse,
   ScanStopResponse,
@@ -105,6 +106,17 @@ export function skipReference(
     {
       method: 'POST',
       body: JSON.stringify(adminName ? { adminName } : {}),
+    },
+  );
+}
+
+export function refreshApplication(
+  applicationId: number,
+): Promise<RefreshApplicationResponse> {
+  return requestJson<RefreshApplicationResponse>(
+    `/api/applications/${applicationId}/refresh`,
+    {
+      method: 'POST',
     },
   );
 }
