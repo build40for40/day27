@@ -416,6 +416,21 @@ export function App() {
     [updateCurrentSpans],
   );
 
+  // Click a mark to flip it: black out, or bring back what's blacked out.
+  // A mark the admin added themselves just goes when brought back.
+  const handleToggleSpan = useCallback(
+    (spanId: string) => {
+      setSelectedSpanId(spanId);
+      updateCurrentSpans((spans) =>
+        spans.flatMap((s) => {
+          if (s.id !== spanId) return [s];
+          if (s.decision !== 'accepted') return [{ ...s, decision: 'accepted' as const }];
+          return s.source === 'manual' ? [] : [{ ...s, decision: 'rejected' as const }];
+        }),
+      );
+    },
+    [updateCurrentSpans],
+  );
 
   const handleStartEditText = useCallback(() => {
     if (!selectedItem || selectedItem.status !== 'pending') return;
@@ -780,8 +795,8 @@ export function App() {
         return;
       }
 
-      // Reference list navigation: [ / ] or ArrowUp / ArrowDown
-      if (e.key === '[' || e.key === 'ArrowUp') {
+      // Reference list navigation: ArrowUp / ArrowDown
+      if (e.key === 'ArrowUp') {
         if (filteredItems.length === 0) return;
         e.preventDefault();
         const idx = filteredItems.findIndex((item) => item.id === selectedItemId);
@@ -790,7 +805,7 @@ export function App() {
         return;
       }
 
-      if (e.key === ']' || e.key === 'ArrowDown') {
+      if (e.key === 'ArrowDown') {
         if (filteredItems.length === 0) return;
         e.preventDefault();
         const idx = filteredItems.findIndex((item) => item.id === selectedItemId);
@@ -803,12 +818,12 @@ export function App() {
         return;
       }
 
-      // Span navigation: j (next) / k (prev)
-      if (e.key === 'j' || e.key === 'k') {
+      // Mark navigation: ArrowRight (next) / ArrowLeft (previous)
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         if (currentSpans.length === 0) return;
         e.preventDefault();
         const idx = currentSpans.findIndex((s) => s.id === selectedSpanId);
-        if (e.key === 'j') {
+        if (e.key === 'ArrowRight') {
           const nextIdx = idx === -1 || idx >= currentSpans.length - 1 ? 0 : idx + 1;
           setSelectedSpanId(currentSpans[nextIdx].id);
         } else {
@@ -822,10 +837,15 @@ export function App() {
         return;
       }
 
-      // Accept selected span
-      if (e.key === 'a' && selectedSpanId) {
-        e.preventDefault();
-        handleSetDecision(selectedSpanId, 'accepted');
+      // Black out the highlighted text, or the current mark whatever was decided before
+      if (e.key === 'a') {
+        if (pendingSelection) {
+          e.preventDefault();
+          handleAddSelectionSpan(pendingSelection, 'name');
+        } else if (selectedSpanId) {
+          e.preventDefault();
+          handleSetDecision(selectedSpanId, 'accepted');
+        }
         return;
       }
 
@@ -842,28 +862,6 @@ export function App() {
         handleStartEditText();
         return;
       }
-
-      // Black out the active text selection
-      if (e.key === 'e') {
-        e.preventDefault();
-        if (pendingSelection) {
-          const id = createManualSpanId();
-          const newSpan: WorkingSpan = {
-            id,
-            start: pendingSelection.start,
-            end: pendingSelection.end,
-            text: pendingSelection.text,
-            kind: 'name',
-            source: 'manual',
-            reason: 'Added manually',
-            decision: 'accepted',
-          };
-          updateCurrentSpans((spans) => [...spans, newSpan]);
-          setSelectedSpanId(id);
-          setPendingSelection(null);
-          window.getSelection()?.removeAllRanges();
-        }
-      }
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -878,7 +876,7 @@ export function App() {
     pendingSelection,
     handleSetDecision,
     handleStartEditText,
-    updateCurrentSpans,
+    handleAddSelectionSpan,
   ]);
 
   return (
@@ -925,6 +923,7 @@ export function App() {
           isSubmitting={isSubmitting || sendAllProgress !== null}
           pendingSelection={pendingSelection}
           onSelectSpan={setSelectedSpanId}
+          onToggleSpan={handleToggleSpan}
           onSetDecision={handleSetDecision}
           onAcceptAllNameMatches={handleAcceptAllNameMatches}
           onDeleteSpan={handleDeleteSpan}

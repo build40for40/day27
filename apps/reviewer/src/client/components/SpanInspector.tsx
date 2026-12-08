@@ -27,17 +27,7 @@ export function SpanInspector({
   const pendingCount = spans.length - acceptedCount - rejectedCount;
 
   if (!isOpen) {
-    return (
-      <button
-        type="button"
-        className="notes-collapsed"
-        onClick={onToggleOpen}
-        aria-label={`Show Clara's notes, ${pendingCount} to decide`}
-      >
-        <span className="notes-collapsed-label">Clara's notes</span>
-        {pendingCount > 0 && <span className="notes-collapsed-count">{pendingCount}</span>}
-      </button>
-    );
+    return null;
   }
 
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildSegments } from '../spans';
 import type { SpanKind, WorkingSpan } from '../types';
 
@@ -15,6 +15,8 @@ interface AnnotatedTextProps {
   readOnly: boolean;
   pendingSelection: TextSelectionRange | null;
   onSelectSpan: (spanId: string) => void;
+  /** Click on a mark: black it out, or bring it back if it's already blacked out. */
+  onToggleSpan: (spanId: string) => void;
   onSelectionChange: (selection: TextSelectionRange | null) => void;
   onAddSelectionSpan: (selection: TextSelectionRange, kind: SpanKind) => void;
 }
@@ -75,10 +77,18 @@ export function AnnotatedText({
   readOnly,
   pendingSelection,
   onSelectSpan,
+  onToggleSpan,
   onSelectionChange,
   onAddSelectionSpan,
 }: AnnotatedTextProps) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const textContainerRef = useRef<HTMLDivElement | null>(null);
+  // Where the Black out pill sits, just under the highlight
+  const [pillPos, setPillPos] = useState<{ top: number; left: number } | null>(null);
+
+  useEffect(() => {
+    if (!pendingSelection) setPillPos(null);
+  }, [pendingSelection]);
   const selectedMarkRef = useRef<HTMLElement | null>(null);
 
   const segments = useMemo(
@@ -143,6 +153,18 @@ export function AnnotatedText({
       return;
     }
 
+    const rect = range.getBoundingClientRect();
+    const cardRect = cardRef.current?.getBoundingClientRect();
+    if (cardRect) {
+      setPillPos({
+        top: rect.bottom - cardRect.top + 6,
+        left: Math.min(
+          Math.max(rect.left - cardRect.left + rect.width / 2, 70),
+          cardRect.width - 70,
+        ),
+      });
+    }
+
     onSelectionChange({
       start,
       end,
@@ -151,7 +173,7 @@ export function AnnotatedText({
   };
 
   return (
-    <div className="text-card">
+    <div className="text-card" ref={cardRef}>
       <div className="legend-bar" aria-label="Highlight legend">
         <span className="legend-item">
           <span className="legend-swatch legend-swatch-exact" />
@@ -174,44 +196,24 @@ export function AnnotatedText({
           Kept
         </span>
         {!readOnly && (
-          <span className="legend-tip">Select any text to black it out</span>
+          <span className="legend-tip">Highlight anything to black it out. Click a mark to flip it</span>
         )}
       </div>
 
-      {pendingSelection && !readOnly && (
-        <div className="selection-bar" role="region" aria-label="Add custom blackout">
-          <span className="selection-preview">
-            Selected: <q>{pendingSelection.text}</q>{' '}
-            <span className="selection-offsets">
-              ({pendingSelection.start}–{pendingSelection.end})
-            </span>
-          </span>
-          <div className="selection-actions">
-            <button
-              type="button"
-              className="btn btn-xs btn-primary"
-              onClick={() => onAddSelectionSpan(pendingSelection, 'name')}
-            >
-              Black out as a name
-            </button>
-            <button
-              type="button"
-              className="btn btn-xs btn-secondary"
-              onClick={() => onAddSelectionSpan(pendingSelection, 'gendered')}
-            >
-              Black out as a gendered word
-            </button>
-            <button
-              type="button"
-              className="btn btn-xs btn-ghost"
-              onClick={() => {
-                window.getSelection()?.removeAllRanges();
-                onSelectionChange(null);
-              }}
-            >
-              Cancel
-            </button>
-          </div>
+      {pendingSelection && pillPos && !readOnly && (
+        <div
+          className="selection-pill"
+          style={{ top: pillPos.top, left: pillPos.left }}
+          // Keep the highlight while the button is pressed
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          <button
+            type="button"
+            className="btn btn-xs btn-primary"
+            onClick={() => onAddSelectionSpan(pendingSelection, 'name')}
+          >
+            Black out <kbd className="btn-kbd">a</kbd>
+          </button>
         </div>
       )}
 
@@ -253,12 +255,14 @@ export function AnnotatedText({
                   return;
                 }
                 e.stopPropagation();
-                onSelectSpan(span.id);
+                if (readOnly) onSelectSpan(span.id);
+                else onToggleSpan(span.id);
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  onSelectSpan(span.id);
+                  if (readOnly) onSelectSpan(span.id);
+                  else onToggleSpan(span.id);
                 }
               }}
             >
