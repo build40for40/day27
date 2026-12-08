@@ -236,13 +236,16 @@ export function App() {
               nextStatus.detail ||
                 `Scanned ${nextStatus.scanned} references: ${nextStatus.flagged} flagged, ${nextStatus.skipped} skipped.`,
             );
-          } else if (nextStatus.state === 'stopped' && prevState === 'running') {
+          } else if (
+            (nextStatus.state === 'paused' || nextStatus.state === 'stopped') &&
+            prevState === 'running'
+          ) {
             await loadReferences();
             pushToast(
               'info',
-              'Scan stopped',
+              'Scan paused',
               nextStatus.detail ||
-                `${nextStatus.flagged} flagged reference(s) available to review.`,
+                `${nextStatus.flagged} flagged reference(s) available to review. Click Resume to continue.`,
             );
           } else if (nextStatus.state === 'error' && prevState === 'running') {
             await loadReferences();
@@ -321,34 +324,43 @@ export function App() {
     [selectedItem],
   );
 
-  const handleStartScan = useCallback(async () => {
-    setIsStartingScan(true);
-    prevFlaggedRef.current = 0;
-    try {
-      await startScan();
-      const nextStatus = await fetchScanStatus();
-      prevScanStateRef.current = nextStatus.state;
-      setScanStatus(nextStatus);
-      if (nextStatus.state === 'done') {
-        await loadReferences();
-        pushToast(
-          'success',
-          'Scan complete',
-          nextStatus.detail ||
-            `Scanned ${nextStatus.scanned} references: ${nextStatus.flagged} flagged, ${nextStatus.skipped} skipped.`,
-        );
-      } else if (nextStatus.state === 'error') {
-        pushToast('error', 'Scan error', nextStatus.error || nextStatus.detail);
-      } else {
-        pushToast('info', 'Scan started', nextStatus.detail || 'Reading applications and references...');
+  const handleStartScan = useCallback(
+    async (resume = false) => {
+      setIsStartingScan(true);
+      if (!resume) {
+        prevFlaggedRef.current = 0;
       }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to start scan';
-      pushToast('error', 'Could not start scan', msg);
-    } finally {
-      setIsStartingScan(false);
-    }
-  }, [loadReferences, pushToast]);
+      try {
+        await startScan(resume);
+        const nextStatus = await fetchScanStatus();
+        prevScanStateRef.current = nextStatus.state;
+        setScanStatus(nextStatus);
+        if (nextStatus.state === 'done') {
+          await loadReferences();
+          pushToast(
+            'success',
+            'Scan complete',
+            nextStatus.detail ||
+              `Scanned ${nextStatus.scanned} references: ${nextStatus.flagged} flagged, ${nextStatus.skipped} skipped.`,
+          );
+        } else if (nextStatus.state === 'error') {
+          pushToast('error', 'Scan error', nextStatus.error || nextStatus.detail);
+        } else {
+          pushToast(
+            'info',
+            resume ? 'Resuming scan' : 'Scan started',
+            nextStatus.detail || 'Reading applications and references...',
+          );
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to start scan';
+        pushToast('error', 'Could not start scan', msg);
+      } finally {
+        setIsStartingScan(false);
+      }
+    },
+    [loadReferences, pushToast],
+  );
 
   const handleStopScan = useCallback(async () => {
     setIsStoppingScan(true);
@@ -356,10 +368,10 @@ export function App() {
       await stopScan();
       const nextStatus = await fetchScanStatus();
       setScanStatus(nextStatus);
-      pushToast('info', 'Stopping scan', 'Cancelling remaining requests...');
+      pushToast('info', 'Pausing scan', 'Finishing in-flight check — you can resume anytime.');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to stop scan';
-      pushToast('error', 'Could not stop scan', msg);
+      const msg = err instanceof Error ? err.message : 'Unable to pause scan';
+      pushToast('error', 'Could not pause scan', msg);
     } finally {
       setIsStoppingScan(false);
     }
@@ -707,7 +719,8 @@ export function App() {
         isStoppingScan={isStoppingScan}
         onSelectProgram={(program) => void handleSelectProgram(program)}
         onRefreshPrograms={() => void loadPrograms(true)}
-        onStartScan={() => void handleStartScan()}
+        onStartScan={() => void handleStartScan(false)}
+        onResumeScan={() => void handleStartScan(true)}
         onStopScan={() => void handleStopScan()}
       />
 

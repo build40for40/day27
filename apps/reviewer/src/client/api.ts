@@ -62,14 +62,15 @@ export function selectProgram(
   });
 }
 
-export function startScan(): Promise<ScanStartResponse> {
+export function startScan(resume = false): Promise<ScanStartResponse> {
   return requestJson<ScanStartResponse>('/api/scan', {
     method: 'POST',
+    body: JSON.stringify({ resume }),
   });
 }
 
 export function stopScan(): Promise<ScanStopResponse> {
-  return requestJson<ScanStopResponse>('/api/scan/stop', {
+  return requestJson<ScanStopResponse>('/api/scan/pause', {
     method: 'POST',
   });
 }

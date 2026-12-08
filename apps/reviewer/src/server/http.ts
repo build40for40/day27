@@ -206,11 +206,24 @@ export function createReviewerRequestHandler(
         }
 
         if (method === 'POST' && pathname === '/api/scan') {
-          sendJson(res, 200, service.startScan());
+          const body = await readJsonBody(req);
+          const resume =
+            typeof body === 'object' &&
+            body !== null &&
+            (body as Record<string, unknown>).resume === true;
+          sendJson(res, 200, service.startScan({ resume }));
           return;
         }
 
-        if (method === 'POST' && pathname === '/api/scan/stop') {
+        if (method === 'POST' && pathname === '/api/scan/resume') {
+          sendJson(res, 200, service.startScan({ resume: true }));
+          return;
+        }
+
+        if (
+          method === 'POST' &&
+          (pathname === '/api/scan/pause' || pathname === '/api/scan/stop')
+        ) {
           sendJson(res, 200, service.stopScan());
           return;
         }
