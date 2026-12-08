@@ -37,8 +37,10 @@ import {
   type ProgramsResponse,
   type ReferencesResponse,
   type ReviewItem,
+  type ScanErrorEntry,
   type ScanStartResponse,
   type ScanStatusResponse,
+  type ScanStopResponse,
   type SelectProgramResponse,
   type ServerConfig,
   type SkipRequestBody,
@@ -243,12 +245,15 @@ export class ReviewerService {
   private jobSeq = 0;
   private activeJobId: string | null = null;
   private activeScanPromise: Promise<void> | null = null;
+  private activeAbortController: AbortController | null = null;
   private scanStatus: ScanStatusResponse = {
     state: 'idle',
+    phase: 'idle',
     scanned: 0,
     total: 0,
     flagged: 0,
     skipped: 0,
+    errors: [],
   };
 
   constructor(options: ReviewerServiceOptions) {
@@ -371,12 +376,15 @@ export class ReviewerService {
     this.items.clear();
     this.activeJobId = null;
     this.activeScanPromise = null;
+    this.activeAbortController = null;
     this.scanStatus = {
       state: 'idle',
+      phase: 'idle',
       scanned: 0,
       total: 0,
       flagged: 0,
       skipped: 0,
+      errors: [],
     };
 
     return {
@@ -389,7 +397,35 @@ export class ReviewerService {
   }
 
   getScanStatus(): ScanStatusResponse {
-    return { ...this.scanStatus };
+    return {
+      ...this.scanStatus,
+      ...(this.scanStatus.errors ? { errors: [...this.scanStatus.errors] } : {}),
+    };
+  }
+
+  private recordScanError(message: string, id?: string): void {
+    const entry: ScanErrorEntry = {
+      ...(id !== undefined ? { id } : {}),
+      message,
+      at: this.now().toISOString(),
+    };
+    const next = [...(this.scanStatus.errors ?? []), entry].slice(-50);
+    this.scanStatus.errors = next;
+  }
+
+  stopScan(): ScanStopResponse {
+    if (this.scanStatus.state === 'running' && this.activeAbortController) {
+      this.activeAbortController.abort();
+      this.scanStatus = {
+        ...this.scanStatus,
+        phase: 'stopping',
+        detail: 'Stopping scan...',
+      };
+    }
+    return {
+      ok: true,
+      state: this.scanStatus.state,
+    };
   }
 
   listReferences(): ReferencesResponse {
@@ -413,23 +449,50 @@ export class ReviewerService {
     this.jobSeq += 1;
     const jobId = `scan-${this.jobSeq}-${Date.now()}`;
     this.activeJobId = jobId;
+    const abortController = new AbortController();
+    this.activeAbortController = abortController;
     this.scanStatus = {
       state: 'running',
+      phase: 'loading-programs',
+      detail: `Starting scan for "${this.selectedProgramName}"...`,
+      applicationsFetched: 0,
+      applicationsTotal: 0,
+      referencesFound: 0,
       scanned: 0,
       total: 0,
       flagged: 0,
       skipped: 0,
+      errors: [],
     };
 
-    const runPromise = this.runScan().catch((err: unknown) => {
-      const message =
-        err instanceof Error ? err.message : 'Unexpected error during scan.';
-      this.scanStatus = {
-        ...this.scanStatus,
-        state: 'error',
-        error: message,
-      };
-    });
+    const runPromise = this.runScan(abortController.signal)
+      .catch((err: unknown) => {
+        if (abortController.signal.aborted) {
+          this.scanStatus = {
+            ...this.scanStatus,
+            state: 'stopped',
+            phase: 'stopped',
+            detail: `Scan stopped. ${this.scanStatus.flagged} flagged reference${this.scanStatus.flagged === 1 ? '' : 's'} ready to review.`,
+          };
+          return;
+        }
+        const message =
+          err instanceof Error ? err.message : 'Unexpected error during scan.';
+        this.recordScanError(message);
+        console.error(`[reviewer] Scan failed: ${message}`);
+        this.scanStatus = {
+          ...this.scanStatus,
+          state: 'error',
+          phase: 'error',
+          detail: message,
+          error: message,
+        };
+      })
+      .finally(() => {
+        if (this.activeAbortController === abortController) {
+          this.activeAbortController = null;
+        }
+      });
 
     this.activeScanPromise = runPromise;
     return { jobId };
@@ -454,23 +517,49 @@ export class ReviewerService {
     return this.applyClient;
   }
 
-  private async runScan(): Promise<void> {
+  private async runScan(signal: AbortSignal): Promise<void> {
     const candidates = this.config.mockMode
       ? await this.collectMockCandidates()
-      : await this.collectLiveCandidates();
+      : await this.collectLiveCandidates(signal);
+
+    if (signal.aborted) {
+      this.scanStatus = {
+        ...this.scanStatus,
+        state: 'stopped',
+        phase: 'stopped',
+        detail: `Scan stopped while fetching references. ${this.scanStatus.flagged} flagged reference${this.scanStatus.flagged === 1 ? '' : 's'} ready to review.`,
+      };
+      return;
+    }
 
     this.scanStatus = {
       ...this.scanStatus,
       total: candidates.length,
+      referencesFound: candidates.length,
     };
 
     if (candidates.length === 0) {
+      const errCount = this.scanStatus.errors?.length ?? 0;
       this.scanStatus = {
         ...this.scanStatus,
-        state: 'done',
+        state: errCount > 0 ? 'error' : 'done',
+        phase: errCount > 0 ? 'error' : 'done',
+        detail:
+          errCount > 0
+            ? `Finished reading applications with ${errCount} error${errCount === 1 ? '' : 's'} and 0 new references to check.`
+            : `No new unchecked references found (${this.scanStatus.skipped} already checked).`,
+        ...(errCount > 0
+          ? { error: this.scanStatus.errors?.[0]?.message ?? 'Scan encountered errors.' }
+          : {}),
       };
       return;
     }
+
+    this.scanStatus = {
+      ...this.scanStatus,
+      phase: 'checking-references',
+      detail: `Checking ${candidates.length} reference${candidates.length === 1 ? '' : 's'} (0 / ${candidates.length} done)...`,
+    };
 
     const inputs: CheckReferenceInput[] = candidates.map((candidate) => ({
       id: candidate.id,
@@ -489,6 +578,7 @@ export class ReviewerService {
     const results = await checkReferencesBatch(inputs, {
       model: this.resolvedModel,
       concurrency: this.config.scanConcurrency,
+      abortSignal: signal,
       onProgress: (completed, total, itemResult) => {
         if (itemResult.ok && itemResult.result.spans.length > 0) {
           const candidate = itemResult.id
@@ -521,11 +611,26 @@ export class ReviewerService {
             });
             this.scanStatus.flagged += 1;
           }
+        } else if (!itemResult.ok && !signal.aborted) {
+          this.recordScanError(itemResult.error.message, itemResult.id);
         }
         this.scanStatus.scanned = completed;
         this.scanStatus.total = total;
+        if (!signal.aborted) {
+          this.scanStatus.detail = `Checking references: ${completed} / ${total} checked (${this.scanStatus.flagged} flagged)...`;
+        }
       },
     });
+
+    if (signal.aborted) {
+      this.scanStatus = {
+        ...this.scanStatus,
+        state: 'stopped',
+        phase: 'stopped',
+        detail: `Scan stopped after ${this.scanStatus.scanned} / ${this.scanStatus.total} checked (${this.scanStatus.flagged} flagged).`,
+      };
+      return;
+    }
 
     const failed = results.filter(
       (r): r is Extract<typeof r, { ok: false }> => !r.ok,
@@ -533,17 +638,26 @@ export class ReviewerService {
 
     if (failed.length > 0) {
       const firstError = failed[0]?.error.message ?? 'Checker failed';
+      const summary = `${failed.length} of ${results.length} reference checks failed: ${firstError}`;
       this.scanStatus = {
         ...this.scanStatus,
         state: 'error',
-        error: `${failed.length} of ${results.length} reference checks failed: ${firstError}`,
+        phase: 'error',
+        detail: summary,
+        error: summary,
       };
       return;
     }
 
+    const fetchErrors = this.scanStatus.errors?.length ?? 0;
     this.scanStatus = {
       ...this.scanStatus,
       state: 'done',
+      phase: 'done',
+      detail:
+        fetchErrors > 0
+          ? `Scan complete (${this.scanStatus.flagged} flagged, ${this.scanStatus.skipped} skipped, ${fetchErrors} application fetch warning${fetchErrors === 1 ? '' : 's'}).`
+          : `Scan complete: ${this.scanStatus.scanned} checked, ${this.scanStatus.flagged} flagged, ${this.scanStatus.skipped} skipped.`,
     };
   }
 
@@ -594,9 +708,19 @@ export class ReviewerService {
     return candidates;
   }
 
-  private async collectLiveCandidates(): Promise<PendingCheckCandidate[]> {
+  private async collectLiveCandidates(
+    signal: AbortSignal,
+  ): Promise<PendingCheckCandidate[]> {
     const client = this.getOrCreateApplyClient();
+    this.scanStatus = {
+      ...this.scanStatus,
+      phase: 'loading-programs',
+      detail: `Looking up "${this.selectedProgramName}" in SurveyMonkey Apply...`,
+    };
+
     const programs = await client.listPrograms();
+    if (signal.aborted) return [];
+
     const targetNameNormalized = this.selectedProgramName.trim().toLowerCase();
     const program =
       (this.selectedProgramId !== undefined
@@ -613,89 +737,141 @@ export class ReviewerService {
       );
     }
 
+    this.scanStatus = {
+      ...this.scanStatus,
+      phase: 'listing-applications',
+      detail: `Listing applications for "${program.name}" (#${program.id})...`,
+    };
+
     const applications = await client.listApplications(program.id);
+    if (signal.aborted) return [];
+
+    this.scanStatus = {
+      ...this.scanStatus,
+      phase: 'fetching-references',
+      applicationsTotal: applications.length,
+      applicationsFetched: 0,
+      referencesFound: 0,
+      detail: `Found ${applications.length} application${applications.length === 1 ? '' : 's'}. Reading recommendation tasks & notes...`,
+    };
+
     const userCache = new Map<number, { firstName: string; lastName: string }>();
     const candidates: PendingCheckCandidate[] = [];
 
-    for (const app of applications) {
-      const tasks = await client.listApplicationTasks(app.id);
-      const references = extractCompletedReferences(
-        tasks,
-        this.config.referenceFieldIds,
-      );
+    let nextIndex = 0;
+    const workerCount = Math.min(5, Math.max(1, applications.length));
 
-      if (references.length === 0) {
-        continue;
-      }
+    const processApplication = async (app: ApplyApplication) => {
+      if (signal.aborted) return;
+      try {
+        const tasks = await client.listApplicationTasks(app.id);
+        if (signal.aborted) return;
 
-      const notes = await client.listNotes(app.id);
+        const references = extractCompletedReferences(
+          tasks,
+          this.config.referenceFieldIds,
+        );
 
-      let applicantInfo: { firstName: string; lastName: string } | null = null;
-      const resolveApplicant = async () => {
-        if (applicantInfo) return applicantInfo;
-        const inline = extractInlineApplicantName(app);
-        if (inline) {
-          applicantInfo = inline;
+        if (references.length === 0) {
+          return;
+        }
+
+        const notes = await client.listNotes(app.id);
+        if (signal.aborted) return;
+
+        let applicantInfo: { firstName: string; lastName: string } | null = null;
+        const resolveApplicant = async () => {
+          if (applicantInfo) return applicantInfo;
+          const inline = extractInlineApplicantName(app);
+          if (inline) {
+            applicantInfo = inline;
+            return applicantInfo;
+          }
+          const applicantId = getApplicantId(app);
+          const cached = userCache.get(applicantId);
+          if (cached) {
+            applicantInfo = cached;
+            return applicantInfo;
+          }
+          const user = await client.getUser(applicantId);
+          applicantInfo = extractApplicantFromUser(user);
+          userCache.set(applicantId, applicantInfo);
           return applicantInfo;
-        }
-        const applicantId = getApplicantId(app);
-        const cached = userCache.get(applicantId);
-        if (cached) {
-          applicantInfo = cached;
-          return applicantInfo;
-        }
-        const user = await client.getUser(applicantId);
-        applicantInfo = extractApplicantFromUser(user);
-        userCache.set(applicantId, applicantInfo);
-        return applicantInfo;
-      };
+        };
 
-      for (const ref of references) {
-        if (
-          isTaskAlreadyChecked(
-            notes,
-            ref.taskId,
-            ref.questionId,
-            ref.updatedAt || undefined,
-            ref.recommendationId,
-          )
-        ) {
-          this.scanStatus.skipped += 1;
-          continue;
-        }
+        for (const ref of references) {
+          if (signal.aborted) return;
+          if (
+            isTaskAlreadyChecked(
+              notes,
+              ref.taskId,
+              ref.questionId,
+              ref.updatedAt || undefined,
+              ref.recommendationId,
+            )
+          ) {
+            this.scanStatus.skipped += 1;
+            continue;
+          }
 
-        const applicant = await resolveApplicant();
-        const id =
-          ref.recommendationId !== undefined
-            ? `${app.id}:${ref.taskId}:${ref.recommendationId}:${ref.questionId}`
-            : `${app.id}:${ref.taskId}:${ref.questionId}`;
-        candidates.push({
-          id,
-          applicationId: app.id,
-          applicationRef: app.reference_id,
-          taskId: ref.taskId,
-          ...(ref.recommendationId !== undefined
-            ? { recommendationId: ref.recommendationId }
-            : {}),
-          questionId: ref.questionId,
-          taskUpdatedAt: ref.updatedAt,
-          applicantFirstName: applicant.firstName,
-          applicantLastName: applicant.lastName,
-          applicantName: formatPersonName(
-            applicant.firstName,
-            applicant.lastName,
-            `Applicant #${getApplicantId(app)}`,
-          ),
-          refereeName: ref.refereeName,
-          text: ref.text,
-          answerShape: ref.shape,
-          rawTaskData: ref.rawData,
-          programId: program.id,
-          programName: program.name,
-        });
+          const applicant = await resolveApplicant();
+          const id =
+            ref.recommendationId !== undefined
+              ? `${app.id}:${ref.taskId}:${ref.recommendationId}:${ref.questionId}`
+              : `${app.id}:${ref.taskId}:${ref.questionId}`;
+          candidates.push({
+            id,
+            applicationId: app.id,
+            applicationRef: app.reference_id,
+            taskId: ref.taskId,
+            ...(ref.recommendationId !== undefined
+              ? { recommendationId: ref.recommendationId }
+              : {}),
+            questionId: ref.questionId,
+            taskUpdatedAt: ref.updatedAt,
+            applicantFirstName: applicant.firstName,
+            applicantLastName: applicant.lastName,
+            applicantName: formatPersonName(
+              applicant.firstName,
+              applicant.lastName,
+              `Applicant #${getApplicantId(app)}`,
+            ),
+            refereeName: ref.refereeName,
+            text: ref.text,
+            answerShape: ref.shape,
+            rawTaskData: ref.rawData,
+            programId: program.id,
+            programName: program.name,
+          });
+        }
+      } catch (err: unknown) {
+        if (signal.aborted) return;
+        const message =
+          err instanceof Error ? err.message : 'Failed reading application';
+        this.recordScanError(`Application #${app.id}: ${message}`, String(app.id));
+      } finally {
+        const fetched = (this.scanStatus.applicationsFetched ?? 0) + 1;
+        this.scanStatus.applicationsFetched = fetched;
+        this.scanStatus.referencesFound = candidates.length;
+        if (!signal.aborted) {
+          this.scanStatus.detail = `Reading tasks & notes: ${fetched} / ${applications.length} applications (${candidates.length} reference${candidates.length === 1 ? '' : 's'} queued, ${this.scanStatus.skipped} skipped)...`;
+        }
       }
-    }
+    };
 
+    const workers = Array.from({ length: workerCount }, async () => {
+      while (!signal.aborted) {
+        const idx = nextIndex;
+        nextIndex += 1;
+        if (idx >= applications.length) break;
+        const app = applications[idx];
+        if (app) {
+          await processApplication(app);
+        }
+      }
+    });
+
+    await Promise.all(workers);
     return candidates;
   }
 

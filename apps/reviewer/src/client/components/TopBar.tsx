@@ -3,7 +3,7 @@ import type {
   ProgramOption,
   ScanStatusResponse,
 } from '../types';
-import { Monocle } from './Monocle';
+import { ClaraMark } from './ClaraMark';
 import { ProgramSelector } from './ProgramSelector';
 
 interface TopBarProps {
@@ -14,11 +14,32 @@ interface TopBarProps {
   isSwitchingProgram: boolean;
   scanStatus: ScanStatusResponse;
   isStartingScan: boolean;
-  adminName: string;
-  onAdminNameChange: (name: string) => void;
+  isStoppingScan: boolean;
   onSelectProgram: (program: ProgramOption) => void;
   onRefreshPrograms: () => void;
   onStartScan: () => void;
+  onStopScan: () => void;
+}
+
+function getPhaseHeadline(status: ScanStatusResponse, isStartingScan: boolean): string {
+  if (isStartingScan) return 'Opening Apply';
+  if (status.phase === 'stopping') return 'Stopping…';
+  if (status.state === 'stopped') return 'Stopped reading';
+  if (status.state === 'done') return 'Done reading';
+  if (status.state === 'error') return "I couldn't finish reading";
+
+  switch (status.phase) {
+    case 'loading-programs':
+      return 'Step 1 of 3 · Finding the program';
+    case 'listing-applications':
+      return 'Step 1 of 3 · Listing applications';
+    case 'fetching-references':
+      return 'Step 2 of 3 · Fetching references and notes';
+    case 'checking-references':
+      return "Step 3 of 3 · I'm reading references";
+    default:
+      return "I'm reading references";
+  }
 }
 
 export function TopBar({
@@ -29,19 +50,39 @@ export function TopBar({
   isSwitchingProgram,
   scanStatus,
   isStartingScan,
-  adminName,
-  onAdminNameChange,
+  isStoppingScan,
   onSelectProgram,
   onRefreshPrograms,
   onStartScan,
+  onStopScan,
 }: TopBarProps) {
   const isScanning = isStartingScan || scanStatus.state === 'running';
+  const isStopping = isStoppingScan || scanStatus.phase === 'stopping';
+
+  const isFetchingApps =
+    scanStatus.state === 'running' &&
+    scanStatus.phase === 'fetching-references' &&
+    (scanStatus.applicationsTotal ?? 0) > 0;
+
+  const progressCurrent = isFetchingApps
+    ? (scanStatus.applicationsFetched ?? 0)
+    : scanStatus.scanned;
+  const progressTotal = isFetchingApps
+    ? (scanStatus.applicationsTotal ?? 0)
+    : scanStatus.total;
+
   const progressPct =
-    scanStatus.total > 0
-      ? Math.min(100, Math.round((scanStatus.scanned / scanStatus.total) * 100))
+    progressTotal > 0
+      ? Math.min(100, Math.round((progressCurrent / progressTotal) * 100))
       : scanStatus.state === 'done'
         ? 100
         : 0;
+
+  const isIndeterminate =
+    scanStatus.state === 'running' && progressTotal === 0;
+
+  const errorsList = scanStatus.errors ?? [];
+  const hasErrors = Boolean(scanStatus.error) || errorsList.length > 0;
 
   return (
     <header className="topbar">
@@ -49,7 +90,7 @@ export function TopBar({
         <div className="topbar-brand">
           <div className="brand-title-group">
             <div className="wordmark">
-              <Monocle size={30} />
+              <ClaraMark size={34} />
               <h1 className="brand-title">Clara</h1>
             </div>
             <span className="brand-tagline">Read the work, not the person</span>
@@ -79,32 +120,31 @@ export function TopBar({
                 I can't reach the app on this laptop: {healthError}
               </span>
             ) : (
-              <span className="badge">Waking up…</span>
+              <span className="badge badge-muted">Waking up…</span>
             )}
           </div>
         </div>
 
         <div className="topbar-controls">
-          <label className="admin-field">
-            <span className="admin-label">Your name</span>
-            <input
-              type="text"
-              className="admin-input"
-              value={adminName}
-              onChange={(e) => onAdminNameChange(e.target.value)}
-              placeholder="For the private note"
-              aria-label="Your name, for the private note"
-            />
-          </label>
-
-          <button
-            type="button"
-            className="btn btn-primary btn-scan"
-            onClick={onStartScan}
-            disabled={isScanning || Boolean(healthError)}
-          >
-            {isScanning ? 'Reading…' : 'Read references'}
-          </button>
+          {isScanning ? (
+            <button
+              type="button"
+              className="btn btn-outline btn-stop-scan"
+              onClick={onStopScan}
+              disabled={isStopping}
+            >
+              {isStopping ? 'Stopping…' : 'Stop reading'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary btn-scan"
+              onClick={onStartScan}
+              disabled={Boolean(healthError) || isSwitchingProgram}
+            >
+              Read references
+            </button>
+          )}
         </div>
       </div>
 
@@ -115,14 +155,26 @@ export function TopBar({
           aria-live="polite"
         >
           <div className="scan-bar-meta">
-            <span className="scan-bar-state">
-              {scanStatus.state === 'running' || isStartingScan
-                ? "I'm reading references"
-                : scanStatus.state === 'done'
-                  ? 'Done reading'
-                  : "I couldn't finish reading"}
-            </span>
+            <div className="scan-bar-headline">
+              <span className="scan-bar-state">
+                {getPhaseHeadline(scanStatus, isStartingScan)}
+              </span>
+              {scanStatus.detail && (
+                <span className="scan-bar-detail">{scanStatus.detail}</span>
+              )}
+            </div>
             <span className="scan-bar-stats">
+              {(scanStatus.applicationsTotal ?? 0) > 0 && (
+                <>
+                  <strong>
+                    {scanStatus.applicationsFetched ?? 0} of {scanStatus.applicationsTotal}
+                  </strong>{' '}
+                  applications
+                  <span className="dot-sep" aria-hidden="true">
+                    ·
+                  </span>
+                </>
+              )}
               <strong>
                 {scanStatus.scanned} of {scanStatus.total}
               </strong>{' '}
@@ -138,24 +190,38 @@ export function TopBar({
             </span>
           </div>
 
-          {scanStatus.state === 'error' && scanStatus.error ? (
-            <div className="scan-bar-error">{scanStatus.error}</div>
-          ) : (
+          <div
+            className="progress-track"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={Math.max(1, progressTotal)}
+            aria-valuenow={progressCurrent}
+          >
             <div
-              className="progress-track"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={Math.max(1, scanStatus.total)}
-              aria-valuenow={scanStatus.scanned}
-            >
-              <div
-                className={`progress-fill ${
-                  scanStatus.state === 'running' && scanStatus.total === 0
-                    ? 'progress-indeterminate'
-                    : ''
-                }`}
-                style={{ width: `${progressPct}%` }}
-              />
+              className={`progress-fill ${
+                isIndeterminate ? 'progress-indeterminate' : ''
+              }`}
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+
+          {hasErrors && (
+            <div className="scan-errors-panel" role="alert">
+              <div className="scan-errors-title">
+                {scanStatus.error
+                  ? scanStatus.error
+                  : `${errorsList.length} ${errorsList.length === 1 ? 'thing' : 'things'} went wrong while I was reading`}
+              </div>
+              {errorsList.length > 0 && (
+                <ul className="scan-errors-list">
+                  {errorsList.slice(-8).map((entry, idx) => (
+                    <li key={`${entry.at}-${idx}`}>
+                      {entry.id ? <code>{entry.id}</code> : null}{' '}
+                      {entry.message}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
         </div>

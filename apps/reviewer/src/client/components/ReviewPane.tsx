@@ -1,7 +1,7 @@
 import type { ReviewItem, SpanDecision, SpanKind, WorkingSpan } from '../types';
 import { AnnotatedText, type TextSelectionRange } from './AnnotatedText';
 import { SpanInspector } from './SpanInspector';
-import { Monocle } from './Monocle';
+import { ClaraMark } from './ClaraMark';
 import { STATUS_LABELS } from './ReferenceRail';
 
 interface ReviewPaneProps {
@@ -80,7 +80,7 @@ export function ReviewPane({
     return (
       <main className="review-pane review-pane-empty">
         <div className="empty-state">
-          <Monocle size={44} className="monocle" />
+          <ClaraMark size={56} className="empty-mark" />
           <h2>Pick a reference</h2>
           <p>
             I'll show you what I'd black out and why. You make the call, and nothing goes

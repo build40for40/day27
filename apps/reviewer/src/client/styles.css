@@ -606,7 +606,7 @@ kbd {
   position: relative;
 }
 
-.empty-state .monocle {
+.empty-state .empty-mark {
   margin-bottom: var(--space-4);
 }
 
@@ -1437,6 +1437,53 @@ kbd {
   font: var(--text-note);
   color: var(--text-muted);
   text-align: center;
+}
+
+/* Scan phase details, stop button, and error panel. No red: nobody did
+   anything wrong, Apply just didn't answer. */
+.btn-stop-scan {
+  border-color: var(--walnut);
+}
+
+.scan-bar-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.scan-bar-detail {
+  font: var(--text-label);
+  color: var(--text-muted);
+}
+
+.scan-bar-stopped .progress-fill {
+  background: var(--walnut);
+}
+
+.scan-errors-panel {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--slip);
+  color: var(--kiln);
+  font: var(--text-note);
+}
+
+.scan-errors-title {
+  font-weight: 600;
+  margin-bottom: var(--space-1);
+}
+
+.scan-errors-list {
+  margin: 0;
+  padding-left: 18px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.scan-errors-list li {
+  margin-bottom: 2px;
 }
 
 /* Pencil */

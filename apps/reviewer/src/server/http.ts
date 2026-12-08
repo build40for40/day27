@@ -210,6 +210,11 @@ export function createReviewerRequestHandler(
           return;
         }
 
+        if (method === 'POST' && pathname === '/api/scan/stop') {
+          sendJson(res, 200, service.stopScan());
+          return;
+        }
+
         if (method === 'GET' && pathname === '/api/scan/status') {
           sendJson(res, 200, service.getScanStatus());
           return;

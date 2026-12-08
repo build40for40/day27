@@ -18,7 +18,7 @@
 
   "idea": {
     "metaphor": "The sharp-eyed editor",
-    "summary": "Clara is a brilliant copy editor with a monocle who reads every reference before the panel does. Clara writes in clay in the margin, the admin decides in fern. Warm paper, a serif with personality and handmade marks, so an AI tool feels made by humans. It's about clarity, not policing: nobody did anything wrong, Clara just helps the reviewers see the work clearly.",
+    "summary": "Clara is a brilliant copy editor with a fountain pen who reads every reference before the panel does. Clara writes in clay in the margin, the admin decides in fern. Warm paper, a serif with personality and handmade marks, so an AI tool feels made by humans. It's about clarity, not policing: nobody did anything wrong, Clara just helps the reviewers see the work clearly.",
     "never": [
       "A scolding red pen: no red crosses, error banners or 'violation' language. Referees did nothing wrong and admins are never told off",
       "A UCL lookalike: no UCL purples, portico, crest or banner (Elizabeth's call, so nobody nitpicks where we got UCL's brand wrong)",
@@ -33,7 +33,7 @@
       "Show the thinking: every suggestion carries a one-line margin note saying why (applicant's name, a pronoun about the applicant). Insider, never a black box",
       "The reference is a manuscript: reference text is set in the serif at reading size, with room in the margin. The interface around it stays quiet",
       "Texture lives on the frame, never behind the words: paper grain and big faded letterforms on the welcome, empty and all-clear screens only",
-      "Handmade marks, exact text: the monocle, circles and underlines look hand-drawn, but the words and blackouts are always crisp",
+      "Handmade marks, exact text: the pen, circles and underlines look hand-drawn, but the words and blackouts are always crisp",
       "Keyboard first, 48px for the mouse: every action has a key, and every button and input is 48px tall"
     ]
   },
@@ -46,7 +46,7 @@
         { "name": "Linen", "hex": "#E2D6C3", "use": "Cards on Bisque, selected rows, big faded letterforms. Never under Clay or Driftwood text" }
       ],
       "anchor": [
-        { "name": "Ink", "hex": "#2B211C", "use": "Body text, headings, the blackout bar itself, the monocle mark. Replaces black" },
+        { "name": "Ink", "hex": "#2B211C", "use": "Body text, headings, the blackout bar itself, the pen mark. Replaces black" },
         { "name": "Walnut", "hex": "#5A4A40", "use": "Secondary text, icons, input borders, button hover" },
         { "name": "Driftwood", "hex": "#6E5F54", "use": "Muted text: timestamps, counts, hints. On Oat paper or Bisque only" },
         { "name": "Stone", "hex": "#CFC3B2", "use": "Hairlines and dividers only. Never text, never an input border" }
@@ -133,12 +133,12 @@
       "Paper, not pixels: a light paper grain on frame screens (welcome, empty, all clear), never behind reference text",
       "Colour on the frame: soft overlapping blobs of Sage, Marigold and Slip over the paper grain, on welcome, empty and all-clear screens only",
       "Big faded letterforms: oversized Fraunces glyphs in Linen on Bisque bands, like type sitting on an editor's desk",
-      "Hand-drawn marks in one weight: the monocle, circled counts and wavy underlines look drawn with a pen, in Ink or Clay only",
-      "The monocle is the mark: a slightly imperfect circle with a short chain, the lens washed in Slip. It glints when Clara finds something"
+      "Hand-drawn marks in one weight: the pen, circled counts and wavy underlines look drawn with a pen, in Ink or Clay only",
+      "The mark is a hand-drawn fountain pen mid-stroke, leaving a short wavy Clay underline: Clara writing in clay. Ink line, one weight, slightly imperfect. Files in brand/logo/ (transparent PNG: 1024 master, 128 and 64 for small sizes). Drawn with Gemini (gemini-3-pro-image) on 8 December 2026 from the prompt in brand/logo/README.md"
     ],
     "referenceOnly": [
       "Granola (granola.ai) is the mood reference: serif headlines, earthy colours, textured backgrounds, handmade touches. Never its logo, green, handwriting font or illustrations",
-      "Monocle the magazine is a separate brand. We use a monocle as a drawing, never the word as a name or anything resembling their logo"
+      "No other pen brand's shapes: the pen is generic, never a recognisable Montblanc star, Lamy clip or Parker arrow"
     ]
   },
 
@@ -164,7 +164,7 @@
     "radii": { "pill": "999px", "card": "14px", "bar": "2px" },
     "rules": [
       "Three parts on a laptop: the reference list on the left (Bisque), the manuscript in the middle (Oat paper, max 66ch), margin notes on the right. On a phone they stack: list, then manuscript with notes inline",
-      "The top bar is quiet: the Clara wordmark with its monocle, the program name and today's count ('12 to look at'). No mode badges or model names on screen unless something is wrong",
+      "The top bar is quiet: the Clara wordmark with its pen, the program name and today's count ('12 to look at'). No mode badges or model names on screen unless something is wrong",
       "One moment of texture per screen at most, and only on frame screens: welcome, nothing to do, all clear",
       "Phone first: everything works at 390px wide with no sideways scroll, even though the main use is a laptop"
     ]
@@ -173,7 +173,7 @@
   "motion": {
     "rules": [
       "Accepting draws the Ink bar left to right over 180ms. Rejecting fades the Slip wash in 120ms",
-      "When a scan finds something, the monocle's lens glints once. Never loops",
+      "When a scan finds something, the pen's clay underline draws in once. Never loops",
       "The all-clear screen: the count rolls to zero and Clara says so. No confetti",
       "prefers-reduced-motion turns all of it into instant changes"
     ]
@@ -217,7 +217,7 @@
 
   "openQuestions": {
     "items": [
-      "The monocle mark and the Clara wordmark still need drawing",
+      "The pen mark is drawn (8 December 2026); the Clara wordmark is still Fraunces type, not lettering",
       "Tagline picked by us, not yet confirmed by Elizabeth: 'Read the work, not the person'",
       "Does Clara speaking in the first person feel right to the admins, or too chatty?",
       "Dark mode: not planned, since it's a daytime desk tool"

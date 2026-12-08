@@ -554,8 +554,9 @@ describe('Reviewer HTTP API - live mode with mocked Apply client', () => {
     const status = (
       await injectRequest(handler, { url: '/api/scan/status' })
     ).json<ScanStatusResponse>();
-    expect(status).toEqual({
+    expect(status).toMatchObject({
       state: 'done',
+      phase: 'done',
       scanned: 2,
       total: 2,
       flagged: 2,

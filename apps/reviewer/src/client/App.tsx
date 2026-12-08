@@ -8,6 +8,7 @@ import {
   selectProgram,
   skipReference,
   startScan,
+  stopScan,
 } from './api';
 import type { TextSelectionRange } from './components/AnnotatedText';
 import { ReferenceRail } from './components/ReferenceRail';
@@ -28,14 +29,14 @@ import type {
   WorkingSpan,
 } from './types';
 
-const ADMIN_STORAGE_KEY = 'day27.reviewer.adminName';
-
 const IDLE_SCAN_STATUS: ScanStatusResponse = {
   state: 'idle',
+  phase: 'idle',
   scanned: 0,
   total: 0,
   flagged: 0,
   skipped: 0,
+  errors: [],
 };
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -81,6 +82,7 @@ export function App() {
   const [isSwitchingProgram, setIsSwitchingProgram] = useState(false);
   const [scanStatus, setScanStatus] = useState<ScanStatusResponse>(IDLE_SCAN_STATUS);
   const [isStartingScan, setIsStartingScan] = useState(false);
+  const [isStoppingScan, setIsStoppingScan] = useState(false);
 
   const [items, setItems] = useState<ReviewItem[]>([]);
   const [isLoadingRefs, setIsLoadingRefs] = useState(true);
@@ -102,16 +104,9 @@ export function App() {
     useState<TextSelectionRange | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [adminName, setAdminName] = useState<string>(() => {
-    try {
-      return window.localStorage.getItem(ADMIN_STORAGE_KEY) || 'Admin';
-    } catch {
-      return 'Admin';
-    }
-  });
-
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const prevScanStateRef = useRef<ScanStatusResponse['state']>('idle');
+  const prevFlaggedRef = useRef<number>(0);
 
   const pushToast = useCallback(
     (kind: ToastMessage['kind'], title: string, detail?: string) => {
@@ -126,15 +121,6 @@ export function App() {
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-
-  const handleAdminNameChange = useCallback((value: string) => {
-    setAdminName(value);
-    try {
-      window.localStorage.setItem(ADMIN_STORAGE_KEY, value);
-    } catch {
-      // Ignore storage errors in restricted environments
-    }
   }, []);
 
   const loadReferences = useCallback(async () => {
@@ -275,11 +261,22 @@ export function App() {
             pushToast(
               'success',
               'Done reading',
-              `I read ${nextStatus.scanned} references. ${nextStatus.flagged} need your eye, ${nextStatus.skipped} were already done.`,
+              nextStatus.detail ||
+                `I read ${nextStatus.scanned} references. ${nextStatus.flagged} need your eye, ${nextStatus.skipped} were already done.`,
+            );
+          } else if (nextStatus.state === 'stopped' && prevState === 'running') {
+            await loadReferences();
+            pushToast(
+              'info',
+              'Stopped reading',
+              nextStatus.detail ||
+                `${nextStatus.flagged} ${nextStatus.flagged === 1 ? 'reference needs' : 'references need'} your eye so far.`,
             );
           } else if (nextStatus.state === 'error' && prevState === 'running') {
-            pushToast('error', "I couldn't finish reading", nextStatus.error);
-          } else if (nextStatus.flagged > 0) {
+            await loadReferences();
+            pushToast('error', "I couldn't finish reading", nextStatus.error || nextStatus.detail);
+          } else if (nextStatus.flagged > prevFlaggedRef.current) {
+            prevFlaggedRef.current = nextStatus.flagged;
             await loadReferences();
           }
         } catch (err) {
@@ -355,6 +352,7 @@ export function App() {
 
   const handleStartScan = useCallback(async () => {
     setIsStartingScan(true);
+    prevFlaggedRef.current = 0;
     try {
       await startScan();
       const nextStatus = await fetchScanStatus();
@@ -365,10 +363,13 @@ export function App() {
         pushToast(
           'success',
           'Done reading',
-          `I read ${nextStatus.scanned} references. ${nextStatus.flagged} need your eye, ${nextStatus.skipped} were already done.`,
+          nextStatus.detail ||
+            `I read ${nextStatus.scanned} references. ${nextStatus.flagged} need your eye, ${nextStatus.skipped} were already done.`,
         );
+      } else if (nextStatus.state === 'error') {
+        pushToast('error', "I couldn't finish reading", nextStatus.error || nextStatus.detail);
       } else {
-        pushToast('info', 'Reading now', 'Looking for names, and gendered words about the applicant.');
+        pushToast('info', 'Reading now', nextStatus.detail || 'Looking for names, and gendered words about the applicant.');
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to start scan';
@@ -377,6 +378,21 @@ export function App() {
       setIsStartingScan(false);
     }
   }, [loadReferences, pushToast]);
+
+  const handleStopScan = useCallback(async () => {
+    setIsStoppingScan(true);
+    try {
+      await stopScan();
+      const nextStatus = await fetchScanStatus();
+      setScanStatus(nextStatus);
+      pushToast('info', 'Stopping scan', 'Cancelling remaining requests...');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to stop scan';
+      pushToast('error', 'Could not stop scan', msg);
+    } finally {
+      setIsStoppingScan(false);
+    }
+  }, [pushToast]);
 
   const handleSetDecision = useCallback(
     (spanId: string, decision: SpanDecision) => {
@@ -568,7 +584,6 @@ export function App() {
     try {
       const res = await approveReference(selectedItem.id, {
         spans: accepted.map(toApproveSpan),
-        adminName: adminName.trim() || undefined,
       });
 
       const updatedItems = items.map((item) =>
@@ -600,7 +615,6 @@ export function App() {
   }, [
     selectedItem,
     currentSpans,
-    adminName,
     items,
     pushToast,
     advanceToNextPending,
@@ -641,7 +655,6 @@ export function App() {
       try {
         await approveReference(item.id, {
           spans: spans.map(toApproveSpan),
-          adminName: adminName.trim() || undefined,
         });
         sentIds.add(item.id);
         changeCount += spans.length;
@@ -678,7 +691,7 @@ export function App() {
         `${failures.slice(0, 3).join(' · ')}${failures.length > 3 ? ' · and more' : ''}. They're still in To look at.`,
       );
     }
-  }, [sendAllCandidates, sendAllProgress, workingSpansByItem, adminName, pushToast]);
+  }, [sendAllCandidates, sendAllProgress, workingSpansByItem, pushToast]);
 
   const handleSkip = useCallback(async () => {
     if (!selectedItem || selectedItem.status !== 'pending') {
@@ -687,7 +700,7 @@ export function App() {
 
     setIsSubmitting(true);
     try {
-      const res = await skipReference(selectedItem.id, adminName.trim() || undefined);
+      const res = await skipReference(selectedItem.id);
       const updatedItems = items.map((item) =>
         item.id === selectedItem.id
           ? {
@@ -714,7 +727,7 @@ export function App() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [selectedItem, adminName, items, pushToast, advanceToNextPending]);
+  }, [selectedItem, items, pushToast, advanceToNextPending]);
 
   // Global keyboard shortcuts
   useEffect(() => {
@@ -868,11 +881,11 @@ export function App() {
         isSwitchingProgram={isSwitchingProgram}
         scanStatus={scanStatus}
         isStartingScan={isStartingScan}
-        adminName={adminName}
-        onAdminNameChange={handleAdminNameChange}
+        isStoppingScan={isStoppingScan}
         onSelectProgram={(program) => void handleSelectProgram(program)}
         onRefreshPrograms={() => void loadPrograms(true)}
         onStartScan={() => void handleStartScan()}
+        onStopScan={() => void handleStopScan()}
       />
 
       <div className="app-body">
