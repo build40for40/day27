@@ -33,10 +33,13 @@ import {
   type ApproveSpanInput,
   type FixtureReference,
   type HealthResponse,
+  type ProgramOption,
+  type ProgramsResponse,
   type ReferencesResponse,
   type ReviewItem,
   type ScanStartResponse,
   type ScanStatusResponse,
+  type SelectProgramResponse,
   type ServerConfig,
   type SkipRequestBody,
   type SkipResponse,
@@ -205,7 +208,11 @@ export class ReviewerService {
   private readonly loadFixturesFn: () => Promise<FixtureReference[]>;
   private readonly now: () => Date;
 
+  private readonly injectedApplyClient: ApplyClientLike | null;
   private applyClient: ApplyClientLike | null;
+  private selectedProgramName: string;
+  private selectedProgramId?: number;
+  private cachedPrograms: ProgramOption[] | null = null;
   private readonly items = new Map<string, StoredReviewItem>();
   private readonly mockNotesByApp = new Map<number, ApplyNote[]>();
   private mockNoteSeq = 0;
@@ -224,7 +231,9 @@ export class ReviewerService {
   constructor(options: ReviewerServiceOptions) {
     this.config = options.config;
     this.resolvedModel = options.model ?? options.config.resolvedModel;
+    this.injectedApplyClient = options.applyClient ?? null;
     this.applyClient = options.applyClient ?? null;
+    this.selectedProgramName = options.config.programName;
     this.now = options.now ?? (() => new Date());
     this.loadFixturesFn =
       options.loadFixtures ??
@@ -240,7 +249,119 @@ export class ReviewerService {
       mode: this.config.mockMode ? 'mock' : 'live',
       provider: this.resolvedModel.provider,
       model: this.resolvedModel.modelId,
-      programName: this.config.programName,
+      programName: this.selectedProgramName,
+      ...(this.selectedProgramId !== undefined
+        ? { programId: this.selectedProgramId }
+        : {}),
+    };
+  }
+
+  async listPrograms(forceRefresh = false): Promise<ProgramsResponse> {
+    if (this.config.mockMode) {
+      const mockPrograms: ProgramOption[] = [
+        { id: 0, name: this.config.programName },
+      ];
+      const uelaMockName =
+        'UELA 27-28 UCL EPSRC Doctoral Landscape Award - Application portal (Mock)';
+      if (this.config.programName !== uelaMockName) {
+        mockPrograms.push({ id: 1, name: uelaMockName });
+      }
+      const match = mockPrograms.find(
+        (p) =>
+          p.name.trim().toLowerCase() ===
+          this.selectedProgramName.trim().toLowerCase(),
+      );
+      if (match) {
+        this.selectedProgramId = match.id;
+      }
+      return {
+        programs: mockPrograms,
+        selectedProgramName: this.selectedProgramName,
+        ...(this.selectedProgramId !== undefined
+          ? { selectedProgramId: this.selectedProgramId }
+          : {}),
+      };
+    }
+
+    if (!this.cachedPrograms || forceRefresh) {
+      const client = this.getOrCreateApplyClient();
+      const rawPrograms = await client.listPrograms();
+      this.cachedPrograms = rawPrograms
+        .filter((p) => typeof p.id === 'number' && typeof p.name === 'string')
+        .map((p) => ({ id: p.id, name: p.name.trim() }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    if (this.selectedProgramId === undefined) {
+      const normalized = this.selectedProgramName.trim().toLowerCase();
+      const matched = this.cachedPrograms.find(
+        (p) => p.name.trim().toLowerCase() === normalized,
+      );
+      if (matched) {
+        this.selectedProgramId = matched.id;
+      }
+    }
+
+    return {
+      programs: this.cachedPrograms,
+      selectedProgramName: this.selectedProgramName,
+      ...(this.selectedProgramId !== undefined
+        ? { selectedProgramId: this.selectedProgramId }
+        : {}),
+    };
+  }
+
+  selectProgram(body: unknown): SelectProgramResponse {
+    if (this.scanStatus.state === 'running') {
+      throw new HttpError(409, 'Cannot switch programs while a scan is running.');
+    }
+    if (typeof body !== 'object' || body === null) {
+      throw new HttpError(400, 'Request body must be a JSON object.');
+    }
+    const record = body as Record<string, unknown>;
+    if (
+      typeof record.programName !== 'string' ||
+      !record.programName.trim()
+    ) {
+      throw new HttpError(400, 'programName must be a non-empty string.');
+    }
+    if (
+      record.programId !== undefined &&
+      (typeof record.programId !== 'number' ||
+        !Number.isInteger(record.programId))
+    ) {
+      throw new HttpError(400, 'programId must be an integer when provided.');
+    }
+
+    const nextName = record.programName.trim();
+    const nextId = record.programId as number | undefined;
+
+    this.selectedProgramName = nextName;
+    this.selectedProgramId = nextId;
+
+    // Recreate non-injected Apply client so its allowedProgramName tracks the new program.
+    if (!this.injectedApplyClient) {
+      this.applyClient = null;
+    }
+
+    // Clear stale scan results from the previous program.
+    this.items.clear();
+    this.activeJobId = null;
+    this.activeScanPromise = null;
+    this.scanStatus = {
+      state: 'idle',
+      scanned: 0,
+      total: 0,
+      flagged: 0,
+      skipped: 0,
+    };
+
+    return {
+      ok: true,
+      programName: this.selectedProgramName,
+      ...(this.selectedProgramId !== undefined
+        ? { programId: this.selectedProgramId }
+        : {}),
     };
   }
 
@@ -304,7 +425,7 @@ export class ReviewerService {
     if (!this.applyClient) {
       this.applyClient = createApplyClient({
         envFilePath: this.config.envFilePath,
-        allowedProgramName: this.config.programName,
+        allowedProgramName: this.selectedProgramName,
       });
     }
     return this.applyClient;
@@ -453,15 +574,19 @@ export class ReviewerService {
   private async collectLiveCandidates(): Promise<PendingCheckCandidate[]> {
     const client = this.getOrCreateApplyClient();
     const programs = await client.listPrograms();
-    const targetNameNormalized = this.config.programName.trim().toLowerCase();
-    const program = programs.find(
-      (p) => p.name.trim().toLowerCase() === targetNameNormalized,
-    );
+    const targetNameNormalized = this.selectedProgramName.trim().toLowerCase();
+    const program =
+      (this.selectedProgramId !== undefined
+        ? programs.find((p) => p.id === this.selectedProgramId)
+        : undefined) ??
+      programs.find(
+        (p) => p.name.trim().toLowerCase() === targetNameNormalized,
+      );
 
     if (!program) {
       const available = programs.map((p) => p.name).join(', ') || '(none)';
       throw new Error(
-        `SurveyMonkey Apply program "${this.config.programName}" not found. Available programs: ${available}`,
+        `SurveyMonkey Apply program "${this.selectedProgramName}" not found. Available programs: ${available}`,
       );
     }
 

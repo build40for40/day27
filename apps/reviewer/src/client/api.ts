@@ -2,9 +2,12 @@ import type {
   ApproveRequestBody,
   ApproveResponse,
   HealthResponse,
+  ProgramOption,
+  ProgramsResponse,
   ReferencesResponse,
   ScanStartResponse,
   ScanStatusResponse,
+  SelectProgramResponse,
   SkipResponse,
 } from './types';
 
@@ -41,6 +44,21 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 export function fetchHealth(): Promise<HealthResponse> {
   return requestJson<HealthResponse>('/api/health');
+}
+
+export function fetchPrograms(refresh = false): Promise<ProgramsResponse> {
+  return requestJson<ProgramsResponse>(
+    refresh ? '/api/programs?refresh=true' : '/api/programs',
+  );
+}
+
+export function selectProgram(
+  program: Pick<ProgramOption, 'id' | 'name'>,
+): Promise<SelectProgramResponse> {
+  return requestJson<SelectProgramResponse>('/api/program', {
+    method: 'POST',
+    body: JSON.stringify({ programId: program.id, programName: program.name }),
+  });
 }
 
 export function startScan(): Promise<ScanStartResponse> {

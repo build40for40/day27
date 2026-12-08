@@ -191,6 +191,20 @@ export function createReviewerRequestHandler(
           return;
         }
 
+        if (method === 'GET' && pathname === '/api/programs') {
+          const forceRefresh = url.searchParams.get('refresh') === 'true';
+          const result = await service.listPrograms(forceRefresh);
+          sendJson(res, 200, result);
+          return;
+        }
+
+        if (method === 'POST' && pathname === '/api/program') {
+          const body = await readJsonBody(req);
+          const result = service.selectProgram(body);
+          sendJson(res, 200, result);
+          return;
+        }
+
         if (method === 'POST' && pathname === '/api/scan') {
           sendJson(res, 200, service.startScan());
           return;

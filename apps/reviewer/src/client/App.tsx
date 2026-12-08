@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   approveReference,
   fetchHealth,
+  fetchPrograms,
   fetchReferences,
   fetchScanStatus,
+  selectProgram,
   skipReference,
   startScan,
 } from './api';
@@ -16,6 +18,7 @@ import { createManualSpanId, sortSpans, toWorkingSpans } from './spans';
 import type {
   FilterTab,
   HealthResponse,
+  ProgramOption,
   ReviewItem,
   ScanStatusResponse,
   SpanDecision,
@@ -50,6 +53,9 @@ function isEditableElement(target: EventTarget | null): boolean {
 export function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
+  const [programs, setPrograms] = useState<ProgramOption[]>([]);
+  const [isLoadingPrograms, setIsLoadingPrograms] = useState(false);
+  const [isSwitchingProgram, setIsSwitchingProgram] = useState(false);
   const [scanStatus, setScanStatus] = useState<ScanStatusResponse>(IDLE_SCAN_STATUS);
   const [isStartingScan, setIsStartingScan] = useState(false);
 
@@ -124,7 +130,72 @@ export function App() {
     }
   }, [pushToast]);
 
-  // Initial bootstrap: health, scan status, and existing references
+  const loadPrograms = useCallback(
+    async (refresh = false) => {
+      setIsLoadingPrograms(true);
+      try {
+        const data = await fetchPrograms(refresh);
+        setPrograms(data.programs);
+        setHealth((prev) =>
+          prev
+            ? {
+                ...prev,
+                programName: data.selectedProgramName,
+                ...(data.selectedProgramId !== undefined
+                  ? { programId: data.selectedProgramId }
+                  : {}),
+              }
+            : prev,
+        );
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : 'Failed to load accessible programs';
+        pushToast('error', 'Could not load programs', msg);
+      } finally {
+        setIsLoadingPrograms(false);
+      }
+    },
+    [pushToast],
+  );
+
+  const handleSelectProgram = useCallback(
+    async (program: ProgramOption) => {
+      setIsSwitchingProgram(true);
+      try {
+        const res = await selectProgram(program);
+        setHealth((prev) =>
+          prev
+            ? {
+                ...prev,
+                programName: res.programName,
+                ...(res.programId !== undefined ? { programId: res.programId } : {}),
+              }
+            : prev,
+        );
+        setItems([]);
+        setWorkingSpansByItem({});
+        setSelectedItemId(null);
+        setSelectedSpanId(null);
+        setEditingSpanId(null);
+        setPendingSelection(null);
+        setScanStatus(IDLE_SCAN_STATUS);
+        prevScanStateRef.current = 'idle';
+        pushToast(
+          'info',
+          'Switched program',
+          `${res.programName} — click "Scan References" to scan.`,
+        );
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Could not switch program';
+        pushToast('error', 'Program switch failed', msg);
+      } finally {
+        setIsSwitchingProgram(false);
+      }
+    },
+    [pushToast],
+  );
+
+  // Initial bootstrap: health, scan status, accessible programs, and existing references
   useEffect(() => {
     let active = true;
 
@@ -147,7 +218,7 @@ export function App() {
       }
 
       if (active) {
-        await loadReferences();
+        await Promise.all([loadReferences(), loadPrograms(false)]);
       }
     }
 
@@ -155,7 +226,7 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [loadReferences]);
+  }, [loadReferences, loadPrograms]);
 
   // Poll scan status while a scan is running
   useEffect(() => {
@@ -614,10 +685,15 @@ export function App() {
       <TopBar
         health={health}
         healthError={healthError}
+        programs={programs}
+        isLoadingPrograms={isLoadingPrograms}
+        isSwitchingProgram={isSwitchingProgram}
         scanStatus={scanStatus}
         isStartingScan={isStartingScan}
         adminName={adminName}
         onAdminNameChange={handleAdminNameChange}
+        onSelectProgram={(program) => void handleSelectProgram(program)}
+        onRefreshPrograms={() => void loadPrograms(true)}
         onStartScan={() => void handleStartScan()}
       />
 

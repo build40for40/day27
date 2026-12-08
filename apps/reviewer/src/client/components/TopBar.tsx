@@ -1,22 +1,37 @@
-import type { HealthResponse, ScanStatusResponse } from '../types';
+import type {
+  HealthResponse,
+  ProgramOption,
+  ScanStatusResponse,
+} from '../types';
+import { ProgramSelector } from './ProgramSelector';
 
 interface TopBarProps {
   health: HealthResponse | null;
   healthError: string | null;
+  programs: ProgramOption[];
+  isLoadingPrograms: boolean;
+  isSwitchingProgram: boolean;
   scanStatus: ScanStatusResponse;
   isStartingScan: boolean;
   adminName: string;
   onAdminNameChange: (name: string) => void;
+  onSelectProgram: (program: ProgramOption) => void;
+  onRefreshPrograms: () => void;
   onStartScan: () => void;
 }
 
 export function TopBar({
   health,
   healthError,
+  programs,
+  isLoadingPrograms,
+  isSwitchingProgram,
   scanStatus,
   isStartingScan,
   adminName,
   onAdminNameChange,
+  onSelectProgram,
+  onRefreshPrograms,
   onStartScan,
 }: TopBarProps) {
   const isScanning = isStartingScan || scanStatus.state === 'running';
@@ -45,9 +60,16 @@ export function TopBar({
                 <span className="badge badge-model" title="Active inference provider and model">
                   {health.provider} / {health.model}
                 </span>
-                <span className="badge badge-program" title="Target SurveyMonkey Apply program">
-                  {health.programName}
-                </span>
+                <ProgramSelector
+                  programs={programs}
+                  selectedProgramName={health.programName}
+                  selectedProgramId={health.programId}
+                  isLoading={isLoadingPrograms}
+                  isSwitching={isSwitchingProgram}
+                  disabled={isScanning}
+                  onSelect={onSelectProgram}
+                  onRefresh={onRefreshPrograms}
+                />
               </div>
             ) : healthError ? (
               <span className="badge badge-error" role="alert">
