@@ -29,7 +29,7 @@
 
   "principles": {
     "items": [
-      "Clara writes in clay, you decide in fern: everything Clara suggests is clay, everything the admin decides (buttons, done tags, the selected reference) is Fern. The blackout bar itself stays Ink, because that's what reviewers will see",
+      "Clara writes in clay, you decide in fern: everything Clara suggests is clay, everything the admin decides (buttons, done tags, the selected reference) is Fern. Black out is the one exception: choosing it fills Ink, the same as the bar reviewers will see, and Keep fills Fern",
       "Show the thinking: every suggestion carries a one-line margin note saying why (applicant's name, a pronoun about the applicant). Insider, never a black box",
       "The reference is a manuscript: reference text is set in the serif at reading size, with room in the margin. The interface around it stays quiet",
       "Texture lives on the frame, never behind the words: paper grain and big faded letterforms on the welcome, empty and all-clear screens only",

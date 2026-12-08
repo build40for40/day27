@@ -15,6 +15,7 @@ import {
 import type { TextSelectionRange } from './components/AnnotatedText';
 import { ReferenceRail } from './components/ReferenceRail';
 import { ReviewPane } from './components/ReviewPane';
+import { SpanInspector } from './components/SpanInspector';
 import { ToastContainer } from './components/Toast';
 import { TopBar } from './components/TopBar';
 import { applyBlackouts, createManualSpanId, sortSpans, toWorkingSpans } from './spans';
@@ -89,6 +90,10 @@ export function App() {
   const [items, setItems] = useState<ReviewItem[]>([]);
   const [isLoadingRefs, setIsLoadingRefs] = useState(true);
   const [filter, setFilter] = useState<FilterTab>('pending');
+  // Clara's notes: the inspector on the right. Starts open where there's room for it
+  const [notesOpen, setNotesOpen] = useState(
+    () => typeof window === 'undefined' || window.innerWidth > 1100,
+  );
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
 
   const [workingSpansByItem, setWorkingSpansByItem] = useState<
@@ -977,9 +982,12 @@ export function App() {
         onStartScan={() => void handleStartScan(false)}
         onResumeScan={() => void handleStartScan(true)}
         onStopScan={() => void handleStopScan()}
+        notesOpen={notesOpen}
+        notesPendingCount={currentSpans.filter((s) => s.decision === 'pending').length}
+        onToggleNotes={() => setNotesOpen((open) => !open)}
       />
 
-      <div className="app-body">
+      <div className={`app-body ${notesOpen && selectedItem ? 'app-body-notes' : ''}`}>
         <ReferenceRail
           items={items}
           filteredItems={filteredItems}
@@ -1007,9 +1015,7 @@ export function App() {
           pendingSelection={pendingSelection}
           onSelectSpan={setSelectedSpanId}
           onToggleSpan={handleToggleSpan}
-          onSetDecision={handleSetDecision}
           onAcceptAllSuggestions={handleAcceptAllSuggestions}
-          onDeleteSpan={handleDeleteSpan}
           onSelectionChange={setPendingSelection}
           onAddSelectionSpan={handleAddSelectionSpan}
           onStartEditText={handleStartEditText}
@@ -1021,6 +1027,17 @@ export function App() {
           onRefreshApplication={() => void handleRefreshApplication()}
           onReopen={() => void handleReopen()}
         />
+
+        {notesOpen && selectedItem && (
+          <SpanInspector
+            spans={currentSpans}
+            selectedSpanId={selectedSpanId}
+            readOnly={selectedItem.status !== 'pending'}
+            onSelectSpan={setSelectedSpanId}
+            onSetDecision={handleSetDecision}
+            onDeleteSpan={handleDeleteSpan}
+          />
+        )}
       </div>
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
