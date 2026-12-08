@@ -21,9 +21,9 @@ jobs:
     steps:
       - uses: build40for40/actions/setup@v1
         id: setup
+      - run: pnpm run build
       - run: pnpm run typecheck
       - run: pnpm run test
-      - run: pnpm run build
       - run: pnpm --filter landing exec wrangler deploy --dry-run
       - uses: build40for40/actions/preview-worker@v1
         with:
