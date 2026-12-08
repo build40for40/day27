@@ -2016,13 +2016,18 @@ export class ReviewerService {
           : {}),
       };
 
-      await client.patchTask(
-        item.applicationId,
-        item.taskId,
-        patchedData,
-        undefined,
-        guardContext,
-      );
+      // SurveyMonkey Apply's PATCH /applications/{id}/tasks/{task_id}/ only writes
+      // to the outer container task and flips its status to 2 without modifying
+      // nested recommendations[]. Skip patchTask for nested recommendation items.
+      if (item.recommendationId === undefined) {
+        await client.patchTask(
+          item.applicationId,
+          item.taskId,
+          patchedData,
+          undefined,
+          guardContext,
+        );
+      }
 
       const note = await client.createNote(
         item.applicationId,
