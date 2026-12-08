@@ -37,7 +37,7 @@ The SurveyMonkey Apply program we're solving for today is **UELA 27-28 UCL EPSRC
 
 ## What we're building
 
-TBC. Exploring a SurveyMonkey Apply API integration paired with an automated AI anonymization check (possibly using Mistral or a swappable inference API) so admins can catch and resolve unanonymized references without leaving SurveyMonkey Apply or relying on a single person's manual workflow.
+TBC. Exploring a SurveyMonkey Apply API integration paired with an automated AI anonymization check (using Claude, see Decided) so admins can catch and resolve unanonymized references without leaving SurveyMonkey Apply or relying on a single person's manual workflow.
 
 ## From the brief and plan
 
@@ -83,8 +83,10 @@ Context from Superthread page 207 (`Day 27 - plan & brief`):
 ### Next steps
 
 - Research the SurveyMonkey Apply API: done. See [`docs/surveymonkey-apply-api.md`](docs/surveymonkey-apply-api.md), also on Superthread page 209 (`Day 27 - SurveyMonkey Apply API research`). In short: the API reads referee answers and writes fixes back (rewrite the reference, reopen the stage, set a custom-field status, add a private note). There are no webhooks, and the official spec is https://smapply.org/api/openapi.yaml.
-- Prototype pulling data via the API and running an AI anonymization check, possibly with Mistral.
+- Prototype pulling data via the API and running an AI anonymization check with Claude.
 
 ## Decided
 
 Don't record architecture, design or tech choices here until the team has made them.
+
+- **Model: Claude, on our own Anthropic API credits** (decided 8 December 2026), instead of Mistral or UCL's Copilot. The key is the `ANTHROPIC_API_KEY` organisation secret, which already reaches this repo. Supporting other models (Mistral, Copilot) is a stretch goal for later, not part of today's build.

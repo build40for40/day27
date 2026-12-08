@@ -76,7 +76,7 @@ Also writable, but not needed here: applications, users, organisations, teams, a
 The loop can live entirely in Apply:
 
 1. Poll for new or changed recommendation tasks in the program.
-2. Check each one. First, an exact match on the applicant's first and surname, which handles words that merely contain the name. Then a model (Mistral to start, swappable) for gendered wording, with a suggested neutral rewrite.
+2. Check each one. First, an exact match on the applicant's first and surname, which handles words that merely contain the name. Then Claude (decided on the day, on our own API credits; other models are a later stretch goal) for gendered wording, with a suggested neutral rewrite.
 3. An admin approves or rejects each suggestion in a small view: green writes it back, red emails the referee.
 4. Write back:
    - set the review status custom field
@@ -91,4 +91,4 @@ We could expose this as a small SurveyMonkey Apply MCP server generated from the
 2. Are references form answers only, or do some referees upload files?
 3. Is it acceptable for us to rewrite a reference, or only to flag it and ask the referee to resubmit?
 4. Can we use last round's roughly 115 flagged references, with names removed, as a test set?
-5. Has the risk assessment for Mistral (or Copilot) been signed off?
+5. Is UCL happy for reference text to go to Claude (Anthropic API) on 40 for 40's account?
