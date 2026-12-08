@@ -9,6 +9,7 @@ interface ReviewPaneProps {
   spans: WorkingSpan[];
   selectedSpanId: string | null;
   editingSpanId: string | null;
+  rewritingSpanId: string | null;
   previewBlackout: boolean;
   isSubmitting: boolean;
   pendingSelection: TextSelectionRange | null;
@@ -25,6 +26,10 @@ interface ReviewPaneProps {
   onDeleteSpan: (spanId: string) => void;
   onSelectionChange: (selection: TextSelectionRange | null) => void;
   onAddSelectionSpan: (selection: TextSelectionRange, kind: SpanKind) => void;
+  onRewriteSelection: (selection: TextSelectionRange) => void;
+  onStartRewrite: (spanId: string) => void;
+  onCancelRewrite: () => void;
+  onSaveRewrite: (spanId: string, replacement: string) => void;
   onApprove: () => void;
   onSkip: () => void;
 }
@@ -50,6 +55,7 @@ export function ReviewPane({
   spans,
   selectedSpanId,
   editingSpanId,
+  rewritingSpanId,
   previewBlackout,
   isSubmitting,
   pendingSelection,
@@ -63,6 +69,10 @@ export function ReviewPane({
   onDeleteSpan,
   onSelectionChange,
   onAddSelectionSpan,
+  onRewriteSelection,
+  onStartRewrite,
+  onCancelRewrite,
+  onSaveRewrite,
   onApprove,
   onSkip,
 }: ReviewPaneProps) {
@@ -168,7 +178,7 @@ export function ReviewPane({
                 title={
                   acceptedSpans.length === 0
                     ? 'Black out at least one thing first, or press All clear'
-                    : `Send the reference to Apply with ${acceptedSpans.length} blacked out`
+                    : `Send the reference to Apply with ${acceptedSpans.length} ${acceptedSpans.length === 1 ? 'change' : 'changes'}`
                 }
               >
                 {isSubmitting
@@ -183,7 +193,7 @@ export function ReviewPane({
       {readOnly && (
         <div className={`handled-banner handled-banner-${item.status}`}>
           {item.status === 'approved'
-            ? 'Blacked out and sent to Apply. The original is in a private note only admins can see.'
+            ? 'Sent to Apply. The original is in a private note only admins can see.'
             : "Marked all clear. Nothing changed, and there's a private note saying so."}
         </div>
       )}
@@ -200,6 +210,7 @@ export function ReviewPane({
             onSelectSpan={onSelectSpan}
             onSelectionChange={onSelectionChange}
             onAddSelectionSpan={onAddSelectionSpan}
+            onRewriteSelection={onRewriteSelection}
           />
         </div>
 
@@ -209,6 +220,7 @@ export function ReviewPane({
             spans={spans}
             selectedSpanId={selectedSpanId}
             editingSpanId={editingSpanId}
+            rewritingSpanId={rewritingSpanId}
             readOnly={readOnly}
             onSelectSpan={onSelectSpan}
             onSetDecision={onSetDecision}
@@ -216,6 +228,9 @@ export function ReviewPane({
             onCancelEdit={onCancelEdit}
             onSaveEdit={onSaveEdit}
             onDeleteSpan={onDeleteSpan}
+            onStartRewrite={onStartRewrite}
+            onCancelRewrite={onCancelRewrite}
+            onSaveRewrite={onSaveRewrite}
           />
         </div>
       </div>
@@ -229,6 +244,9 @@ export function ReviewPane({
         </span>
         <span>
           <kbd>r</kbd> keep
+        </span>
+        <span>
+          <kbd>w</kbd> rewrite in your words
         </span>
         <span>
           <kbd>e</kbd> edit, or black out a selection

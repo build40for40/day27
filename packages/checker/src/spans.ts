@@ -88,6 +88,8 @@ export function mergeSpans(spans: ReadonlyArray<BlackoutSpan>): BlackoutSpan[] {
 /**
  * Deterministically replaces each accepted span in `text` with `█████`
  * (5 U+2588 full-block characters) without altering a single other character.
+ * A span with a `replacement` gets the admin's own words instead, unless it
+ * overlaps another span, when it falls back to `█████` so nothing leaks.
  */
 export function applyBlackouts(
   text: string,
@@ -102,7 +104,11 @@ export function applyBlackouts(
     const start = Math.max(0, Math.min(text.length, span.start));
     const end = Math.max(0, Math.min(text.length, span.end));
     if (end > start) {
-      ranges.push({ start, end });
+      ranges.push(
+        typeof span.replacement === 'string'
+          ? { start, end, replacement: span.replacement }
+          : { start, end },
+      );
     }
   }
 
@@ -116,8 +122,11 @@ export function applyBlackouts(
     const prev = collapsed[collapsed.length - 1];
     if (!prev || range.start >= prev.end) {
       collapsed.push({ ...range });
-    } else if (range.end > prev.end) {
-      prev.end = range.end;
+    } else {
+      // Overlapping ranges merge into one blackout: a rewrite can't safely
+      // cover only part of the merged range.
+      prev.end = Math.max(prev.end, range.end);
+      delete prev.replacement;
     }
   }
 
@@ -125,7 +134,7 @@ export function applyBlackouts(
   let cursor = 0;
   for (const range of collapsed) {
     output += text.slice(cursor, range.start);
-    output += BLACKOUT_TOKEN;
+    output += range.replacement ?? BLACKOUT_TOKEN;
     cursor = range.end;
   }
   output += text.slice(cursor);

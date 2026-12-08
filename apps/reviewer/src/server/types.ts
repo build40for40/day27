@@ -72,6 +72,8 @@ export interface ApproveSpanInput {
   text: string;
   kind: SpanKind;
   reason?: string;
+  /** The admin's own words to use instead of █████ (the pencil). */
+  replacement?: string;
 }
 
 export interface ApproveRequestBody {

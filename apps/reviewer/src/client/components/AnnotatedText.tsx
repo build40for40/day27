@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { buildPreviewSegments, buildSegments } from '../spans';
 import type { SpanKind, WorkingSpan } from '../types';
+import { Pencil } from './Pencil';
 
 export interface TextSelectionRange {
   start: number;
@@ -18,6 +19,7 @@ interface AnnotatedTextProps {
   onSelectSpan: (spanId: string) => void;
   onSelectionChange: (selection: TextSelectionRange | null) => void;
   onAddSelectionSpan: (selection: TextSelectionRange, kind: SpanKind) => void;
+  onRewriteSelection: (selection: TextSelectionRange) => void;
 }
 
 function getOffsetFromNode(
@@ -58,6 +60,9 @@ function getSpanClassNames(span: WorkingSpan, isSelected: boolean): string {
   }
 
   classes.push(`text-span-${span.decision}`);
+  if (span.decision === 'accepted' && span.replacement !== undefined) {
+    classes.push('text-span-rewritten');
+  }
 
   if (isSelected) {
     classes.push('text-span-selected');
@@ -76,6 +81,7 @@ export function AnnotatedText({
   onSelectSpan,
   onSelectionChange,
   onAddSelectionSpan,
+  onRewriteSelection,
 }: AnnotatedTextProps) {
   const textContainerRef = useRef<HTMLDivElement | null>(null);
   const selectedMarkRef = useRef<HTMLElement | null>(null);
@@ -155,21 +161,33 @@ export function AnnotatedText({
   };
 
   if (previewBlackout) {
-    const acceptedCount = spans.filter((s) => s.decision === 'accepted').length;
+    const accepted = spans.filter((s) => s.decision === 'accepted');
+    const rewrittenCount = accepted.filter((s) => s.replacement !== undefined).length;
+    const blackedOutCount = accepted.length - rewrittenCount;
+    const changes = [
+      blackedOutCount > 0 ? `${blackedOutCount} blacked out as █████` : '',
+      rewrittenCount > 0 ? `${rewrittenCount} in your words` : '',
+    ]
+      .filter(Boolean)
+      .join(' and ');
     return (
       <div className="text-card text-card-preview">
         <div className="preview-banner">
           <span>
             <strong>What the reviewers will see.</strong>{' '}
-            {acceptedCount === 0
+            {accepted.length === 0
               ? "Nothing's blacked out yet, so the text is unchanged."
-              : `${acceptedCount} blacked out as █████. Everything else is exactly as the referee wrote it.`}
+              : `${changes[0]!.toUpperCase()}${changes.slice(1)}. Everything else is exactly as the referee wrote it.`}
           </span>
         </div>
         <div className="reference-body reference-body-preview" aria-label="Blacked-out preview">
           {previewSegments.map((seg, idx) =>
             seg.kind === 'blackout' ? (
               <span key={idx} className="blackout-block" aria-label="Redacted">
+                {seg.text}
+              </span>
+            ) : seg.kind === 'rewrite' ? (
+              <span key={idx} className="rewrite-block" title="Your words">
                 {seg.text}
               </span>
             ) : (
@@ -201,11 +219,15 @@ export function AnnotatedText({
           Blacked out
         </span>
         <span className="legend-item">
+          <span className="legend-swatch legend-swatch-rewritten" />
+          Rewritten
+        </span>
+        <span className="legend-item">
           <span className="legend-swatch legend-swatch-rejected" />
           Kept
         </span>
         {!readOnly && (
-          <span className="legend-tip">Select any text to black it out yourself</span>
+          <span className="legend-tip">Select any text to black it out or rewrite it</span>
         )}
       </div>
 
@@ -231,6 +253,13 @@ export function AnnotatedText({
               onClick={() => onAddSelectionSpan(pendingSelection, 'gendered')}
             >
               Black out as a gendered word
+            </button>
+            <button
+              type="button"
+              className="btn btn-xs btn-secondary"
+              onClick={() => onRewriteSelection(pendingSelection)}
+            >
+              <Pencil /> Rewrite it <kbd>w</kbd>
             </button>
             <button
               type="button"
@@ -263,10 +292,12 @@ export function AnnotatedText({
 
           const span = seg.span;
           const isSelected = span.id === selectedSpanId;
+          const isRewritten =
+            span.decision === 'accepted' && span.replacement !== undefined;
 
           return (
+            <span key={`s-${span.id}-${seg.start}`} className="text-span-wrap">
             <mark
-              key={`s-${span.id}-${seg.start}`}
               ref={isSelected ? selectedMarkRef : null}
               data-offset-start={seg.start}
               data-span-id={span.id}
@@ -293,6 +324,12 @@ export function AnnotatedText({
             >
               {seg.text}
             </mark>
+            {isRewritten && (
+              <span className="text-span-replacement" aria-label={`Rewritten as ${span.replacement}`}>
+                {span.replacement}
+              </span>
+            )}
+            </span>
           );
         })}
       </div>

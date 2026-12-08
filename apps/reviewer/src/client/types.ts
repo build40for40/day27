@@ -38,6 +38,8 @@ export interface WorkingSpan {
   source: SpanSource | 'manual';
   reason: string;
   decision: SpanDecision;
+  /** Set when the admin rewrote these words by hand instead of blacking them out. */
+  replacement?: string;
 }
 
 export interface ProgramOption {
@@ -91,6 +93,8 @@ export interface ApproveSpanInput {
   text: string;
   kind: SpanKind;
   reason?: string;
+  /** The admin's own words to use instead of █████ (the pencil). */
+  replacement?: string;
 }
 
 export interface ApproveRequestBody {

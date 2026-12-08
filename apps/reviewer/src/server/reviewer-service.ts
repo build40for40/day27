@@ -123,17 +123,29 @@ function toPublicReviewItem(item: StoredReviewItem): ReviewItem {
   };
 }
 
+/** Longest hand-written replacement accepted for one span. */
+const MAX_REPLACEMENT_LENGTH = 200;
+
 function summarizeBlackouts(spans: readonly ApproveSpanInput[]): string {
   if (spans.length === 0) {
     return 'No blackouts applied.';
   }
   const preview = spans
     .slice(0, 12)
-    .map((span) => `"${span.text}" (${span.kind})`)
+    .map((span) =>
+      span.replacement !== undefined
+        ? `"${span.text}" rewritten as "${span.replacement}" (${span.kind})`
+        : `"${span.text}" (${span.kind})`,
+    )
     .join(', ');
   const suffix =
     spans.length > 12 ? `, and ${spans.length - 12} more` : '';
-  return `${spans.length} blackout${spans.length === 1 ? '' : 's'}: ${preview}${suffix}`;
+  const rewrites = spans.filter((span) => span.replacement !== undefined).length;
+  const label =
+    rewrites > 0
+      ? `${spans.length} change${spans.length === 1 ? '' : 's'} (${rewrites} rewritten by hand)`
+      : `${spans.length} blackout${spans.length === 1 ? '' : 's'}`;
+  return `${label}: ${preview}${suffix}`;
 }
 
 function validateApproveBody(
@@ -182,6 +194,16 @@ function validateApproveBody(
     if (span.reason !== undefined && typeof span.reason !== 'string') {
       throw new HttpError(400, `spans[${i}].reason must be a string.`);
     }
+    if (
+      span.replacement !== undefined &&
+      (typeof span.replacement !== 'string' ||
+        span.replacement.length > MAX_REPLACEMENT_LENGTH)
+    ) {
+      throw new HttpError(
+        400,
+        `spans[${i}].replacement must be a string of at most ${MAX_REPLACEMENT_LENGTH} characters.`,
+      );
+    }
 
     spans.push({
       start: span.start,
@@ -189,6 +211,7 @@ function validateApproveBody(
       text: span.text,
       kind: span.kind,
       ...(span.reason !== undefined ? { reason: span.reason } : {}),
+      ...(span.replacement !== undefined ? { replacement: span.replacement } : {}),
     });
   }
 

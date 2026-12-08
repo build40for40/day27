@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { findNearestOccurrence } from '../spans';
+import { findNearestOccurrence, suggestReplacement } from '../spans';
+import { Pencil } from './Pencil';
 import type { SpanDecision, SpanKind, WorkingSpan } from '../types';
 
 interface SpanInspectorProps {
@@ -7,6 +8,7 @@ interface SpanInspectorProps {
   spans: WorkingSpan[];
   selectedSpanId: string | null;
   editingSpanId: string | null;
+  rewritingSpanId: string | null;
   readOnly: boolean;
   onSelectSpan: (spanId: string) => void;
   onSetDecision: (spanId: string, decision: SpanDecision) => void;
@@ -17,6 +19,9 @@ interface SpanInspectorProps {
     updates: { start: number; end: number; text: string; kind: SpanKind; reason: string },
   ) => void;
   onDeleteSpan: (spanId: string) => void;
+  onStartRewrite: (spanId: string) => void;
+  onCancelRewrite: () => void;
+  onSaveRewrite: (spanId: string, replacement: string) => void;
 }
 
 export function SpanInspector({
@@ -24,6 +29,7 @@ export function SpanInspector({
   spans,
   selectedSpanId,
   editingSpanId,
+  rewritingSpanId,
   readOnly,
   onSelectSpan,
   onSetDecision,
@@ -31,8 +37,29 @@ export function SpanInspector({
   onCancelEdit,
   onSaveEdit,
   onDeleteSpan,
+  onStartRewrite,
+  onCancelRewrite,
+  onSaveRewrite,
 }: SpanInspectorProps) {
   const editingSpan = spans.find((s) => s.id === editingSpanId) ?? null;
+  const rewritingSpan = spans.find((s) => s.id === rewritingSpanId) ?? null;
+  const [draftReplacement, setDraftReplacement] = useState('');
+
+  useEffect(() => {
+    if (rewritingSpan) {
+      setDraftReplacement(rewritingSpan.replacement ?? suggestReplacement(rewritingSpan));
+    }
+    // Only reset the draft when a different span opens, not on every edit
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rewritingSpan?.id]);
+
+  const handleSubmitRewrite = (e: FormEvent) => {
+    e.preventDefault();
+    if (!rewritingSpan || !draftReplacement.trim()) {
+      return;
+    }
+    onSaveRewrite(rewritingSpan.id, draftReplacement.trim());
+  };
 
   const [draftStart, setDraftStart] = useState(0);
   const [draftEnd, setDraftEnd] = useState(0);
@@ -98,6 +125,10 @@ export function SpanInspector({
   };
 
   const acceptedCount = spans.filter((s) => s.decision === 'accepted').length;
+  const rewrittenCount = spans.filter(
+    (s) => s.decision === 'accepted' && s.replacement !== undefined,
+  ).length;
+  const blackedOutCount = acceptedCount - rewrittenCount;
   const rejectedCount = spans.filter((s) => s.decision === 'rejected').length;
   const pendingCount = spans.length - acceptedCount - rejectedCount;
 
@@ -109,7 +140,10 @@ export function SpanInspector({
           {pendingCount > 0 && (
             <span className="count-chip count-chip-pending">{pendingCount} to decide</span>
           )}
-          <span className="count-chip count-chip-accepted">{acceptedCount} blacked out</span>
+          <span className="count-chip count-chip-accepted">{blackedOutCount} blacked out</span>
+          {rewrittenCount > 0 && (
+            <span className="count-chip count-chip-accepted">{rewrittenCount} rewritten</span>
+          )}
           {rejectedCount > 0 && (
             <span className="count-chip count-chip-rejected">{rejectedCount} kept</span>
           )}
@@ -118,14 +152,16 @@ export function SpanInspector({
 
       {spans.length === 0 ? (
         <div className="inspector-empty">
-          I didn't find anything to black out. Select any text to black it out yourself, or
-          press <strong>All clear</strong>.
+          I didn't find anything to black out. Select any text to black it out or rewrite it
+          yourself, or press <strong>All clear</strong>.
         </div>
       ) : (
         <ul className="span-list">
           {spans.map((span, index) => {
             const isSelected = span.id === selectedSpanId;
             const isEditing = span.id === editingSpanId;
+            const isRewriting = span.id === rewritingSpanId;
+            const isRewritten = span.decision === 'accepted' && span.replacement !== undefined;
 
             return (
               <li
@@ -148,18 +184,70 @@ export function SpanInspector({
                     {span.kind === 'name' ? 'name' : 'gendered word'}
                   </span>
                   <span className={`decision-tag decision-tag-${span.decision}`}>
-                    {span.decision === 'accepted'
-                      ? 'Blacked out'
-                      : span.decision === 'rejected'
-                        ? 'Kept'
-                        : 'To decide'}
+                    {isRewritten
+                      ? 'Rewritten'
+                      : span.decision === 'accepted'
+                        ? 'Blacked out'
+                        : span.decision === 'rejected'
+                          ? 'Kept'
+                          : 'To decide'}
                   </span>
                 </div>
 
-                <div className="span-quote">“{span.text}”</div>
+                <div className="span-quote">
+                  {isRewritten ? (
+                    <>
+                      <del className="span-quote-was">“{span.text}”</del>{' '}
+                      <span className="span-quote-now">“{span.replacement}”</span>
+                    </>
+                  ) : (
+                    <>“{span.text}”</>
+                  )}
+                </div>
                 <div className="span-reason">{span.reason}</div>
 
-                {isEditing && !readOnly ? (
+                {isRewriting && !readOnly ? (
+                  <form
+                    className="span-editor span-rewriter"
+                    onSubmit={handleSubmitRewrite}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <label className="editor-field">
+                      <span className="editor-label">
+                        Write “{span.text}” as
+                      </span>
+                      <input
+                        type="text"
+                        className="editor-input"
+                        value={draftReplacement}
+                        maxLength={200}
+                        onChange={(e) => setDraftReplacement(e.target.value)}
+                        autoFocus
+                        onFocus={(e) => e.currentTarget.select()}
+                      />
+                    </label>
+                    <p className="editor-hint">
+                      Reviewers see your words instead of █████. The original stays in the
+                      private note.
+                    </p>
+                    <div className="editor-actions">
+                      <button
+                        type="submit"
+                        className="btn btn-xs btn-primary"
+                        disabled={!draftReplacement.trim()}
+                      >
+                        Use my words
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-xs btn-ghost"
+                        onClick={onCancelRewrite}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : isEditing && !readOnly ? (
                   <form
                     className="span-editor"
                     onSubmit={handleSubmitEdit}
@@ -277,7 +365,9 @@ export function SpanInspector({
                       <button
                         type="button"
                         className={`btn btn-xs ${
-                          span.decision === 'accepted' ? 'btn-accept-active' : 'btn-ghost'
+                          span.decision === 'accepted' && !isRewritten
+                            ? 'btn-accept-active'
+                            : 'btn-ghost'
                         }`}
                         onClick={() => {
                           onSelectSpan(span.id);
@@ -297,6 +387,16 @@ export function SpanInspector({
                         }}
                       >
                         Keep <kbd>r</kbd>
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn-xs ${isRewritten ? 'btn-accept-active' : 'btn-ghost'}`}
+                        onClick={() => {
+                          onSelectSpan(span.id);
+                          onStartRewrite(span.id);
+                        }}
+                      >
+                        <Pencil /> Rewrite <kbd>w</kbd>
                       </button>
                       <button
                         type="button"

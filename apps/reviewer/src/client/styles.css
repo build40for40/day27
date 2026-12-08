@@ -727,6 +727,11 @@ kbd {
   background-repeat: repeat-x;
 }
 
+.legend-swatch-rewritten {
+  background: var(--sage);
+  box-shadow: inset 0 -2px 0 var(--fern);
+}
+
 .legend-swatch-accepted {
   background: var(--ink);
 }
@@ -787,6 +792,13 @@ kbd {
   word-break: break-word;
 }
 
+.rewrite-block {
+  padding: 0 3px;
+  border-radius: var(--radius-bar);
+  background: var(--sage);
+  color: var(--fern-deep);
+}
+
 .blackout-block {
   color: var(--ink);
   letter-spacing: -0.06em;
@@ -832,6 +844,27 @@ kbd {
   background-size: 100% 100%;
   color: var(--oat-paper);
   text-decoration-color: transparent;
+}
+
+/* The pencil: the referee's words struck through, the admin's words beside
+   them in Fern on Sage. */
+.text-span-rewritten {
+  background-size: 0% 100%;
+  background-color: transparent;
+  color: var(--text-muted);
+  text-decoration-line: line-through;
+  text-decoration-style: solid;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--walnut);
+}
+
+.text-span-replacement {
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: var(--radius-bar);
+  background: var(--sage);
+  color: var(--fern-deep);
+  user-select: none;
 }
 
 .text-span-rejected {
@@ -993,6 +1026,15 @@ kbd {
   font: 400 19px/1.35 var(--font-serif);
   color: var(--ink);
   word-break: break-word;
+}
+
+.span-quote-was {
+  color: var(--text-muted);
+  text-decoration-color: var(--walnut);
+}
+
+.span-quote-now {
+  color: var(--fern-deep);
 }
 
 .span-card-rejected .span-quote {
@@ -1395,4 +1437,46 @@ kbd {
   font: var(--text-note);
   color: var(--text-muted);
   text-align: center;
+}
+
+/* Pencil */
+.pencil-icon {
+  flex: none;
+  vertical-align: -3px;
+}
+
+.editor-hint {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--text-muted);
+}
+
+/* Black out all and send */
+.send-all-button {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.send-all {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--oat-paper);
+  font: var(--text-note);
+  color: var(--text);
+}
+
+.send-all p {
+  margin: 0 0 var(--space-3);
+}
+
+.send-all-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.send-all-running .progress-track {
+  margin-top: var(--space-2);
 }

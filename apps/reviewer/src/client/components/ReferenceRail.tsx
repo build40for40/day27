@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FilterTab, ReviewItem, WorkingSpan } from '../types';
 
 interface ReferenceRailProps {
@@ -8,6 +8,10 @@ interface ReferenceRailProps {
   filter: FilterTab;
   workingSpansByItem: Record<string, WorkingSpan[]>;
   isLoading: boolean;
+  /** Pending references with something to send. */
+  sendAllCount: number;
+  sendAllProgress: { done: number; total: number } | null;
+  onSendAll: () => void;
   onSelectFilter: (tab: FilterTab) => void;
   onSelectItem: (id: string) => void;
 }
@@ -32,10 +36,18 @@ export function ReferenceRail({
   filter,
   workingSpansByItem,
   isLoading,
+  sendAllCount,
+  sendAllProgress,
+  onSendAll,
   onSelectFilter,
   onSelectItem,
 }: ReferenceRailProps) {
   const activeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [isConfirmingSendAll, setIsConfirmingSendAll] = useState(false);
+
+  useEffect(() => {
+    if (sendAllCount === 0) setIsConfirmingSendAll(false);
+  }, [sendAllCount]);
 
   useEffect(() => {
     activeButtonRef.current?.scrollIntoView({
@@ -69,6 +81,61 @@ export function ReferenceRail({
             </button>
           ))}
         </div>
+
+        {sendAllProgress ? (
+          <div className="send-all send-all-running" role="status">
+            <span>
+              Sending {sendAllProgress.done} of {sendAllProgress.total} to Apply…
+            </span>
+            <div className="progress-track">
+              <div
+                className="progress-fill"
+                style={{
+                  width: `${Math.round((sendAllProgress.done / sendAllProgress.total) * 100)}%`,
+                }}
+              />
+            </div>
+          </div>
+        ) : isConfirmingSendAll ? (
+          <div className="send-all send-all-confirm" role="alertdialog" aria-label="Send all to Apply">
+            <p>
+              I'll black out everything you haven't kept in {sendAllCount}{' '}
+              {sendAllCount === 1 ? 'reference' : 'references'} and send{' '}
+              {sendAllCount === 1 ? 'it' : 'them all'} to Apply. Anything you rewrote goes in
+              your words, and each original lands in a private note.
+            </p>
+            <div className="send-all-actions">
+              <button
+                type="button"
+                className="btn btn-primary btn-xs"
+                onClick={() => {
+                  setIsConfirmingSendAll(false);
+                  onSendAll();
+                }}
+                autoFocus
+              >
+                Send all {sendAllCount}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-xs"
+                onClick={() => setIsConfirmingSendAll(false)}
+              >
+                Not yet
+              </button>
+            </div>
+          </div>
+        ) : (
+          sendAllCount > 0 && (
+            <button
+              type="button"
+              className="btn btn-primary send-all-button"
+              onClick={() => setIsConfirmingSendAll(true)}
+            >
+              Black out all and send ({sendAllCount})
+            </button>
+          )
+        )}
       </div>
 
       <div className="rail-list" role="listbox" aria-label="References list">

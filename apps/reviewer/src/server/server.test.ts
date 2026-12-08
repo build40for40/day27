@@ -325,6 +325,47 @@ describe('Reviewer HTTP API - mock mode', () => {
 });
 
 describe('Reviewer HTTP API - live mode with mocked Apply client', () => {
+  it('writes the admin\'s own words for a rewritten span and records both in the note', async () => {
+    const service = new ReviewerService({
+      config: createTestConfig({ mockMode: true }),
+      now: () => new Date('2026-12-08T14:00:00Z'),
+    });
+    const handler = createReviewerRequestHandler(service);
+    await injectRequest(handler, { method: 'POST', url: '/api/scan' });
+    await service.waitForScan();
+    const refs = (
+      await injectRequest(handler, { url: '/api/references' })
+    ).json<ReferencesResponse>();
+    const item = refs.items.find((i) => i.spans.length >= 2)!;
+    const [rewrite, blackout] = item.spans;
+
+    const res = await injectRequest(handler, {
+      method: 'POST',
+      url: `/api/references/${encodeURIComponent(item.id)}/approve`,
+      body: {
+        spans: [
+          { ...rewrite!, replacement: 'the applicant' },
+          { start: blackout!.start, end: blackout!.end, text: blackout!.text, kind: blackout!.kind },
+        ],
+      },
+    });
+    expect(res.status).toBe(200);
+    const data = res.json<ApproveResponse>();
+    expect(data.redactedText).toContain('the applicant');
+    expect(data.redactedText).toContain(BLACKOUT_TOKEN);
+
+    const note = parseAuditNote(service.getMockNotes(item.applicationId)[0]!.content);
+    expect(note?.originalText).toBe(item.originalText);
+    expect(note?.summary).toContain('rewritten as "the applicant"');
+
+    const tooLong = await injectRequest(handler, {
+      method: 'POST',
+      url: `/api/references/${encodeURIComponent(refs.items[1]!.id)}/approve`,
+      body: { spans: [{ ...refs.items[1]!.spans[0]!, replacement: 'x'.repeat(201) }] },
+    });
+    expect(tooLong.status).toBe(400);
+  });
+
   it('scans only completed recommendations, skips already-checked tasks, and writes back on approve/skip', async () => {
     const programs: ApplyProgram[] = [
       { id: 1, name: 'UELA 27-28 Real Program' },

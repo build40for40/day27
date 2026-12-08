@@ -22,6 +22,11 @@ export interface BlackoutSpan {
 export interface SpanRange {
   start: number;
   end: number;
+  /**
+   * Words the admin wrote in by hand to use instead of `█████` (the pencil).
+   * Clara never suggests one: only a person writes a replacement.
+   */
+  replacement?: string;
 }
 
 export interface ApplicantInfo {
