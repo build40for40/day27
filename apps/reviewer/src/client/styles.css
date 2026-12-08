@@ -682,14 +682,13 @@ kbd {
   font: var(--text-body);
 }
 
-/* Workspace: the manuscript, with Clara's notes in the margin */
+/* Workspace: the manuscript in a centred reading column */
 
 .review-workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: var(--space-5);
-  align-items: start;
   flex: 1;
+  width: 100%;
+  max-width: calc(var(--measure-manuscript) + 2 * var(--space-6) + 2px);
+  margin: 0 auto;
 }
 
 .text-card {
@@ -747,7 +746,7 @@ kbd {
 
 .legend-swatch-rejected {
   background: transparent;
-  border-bottom: 2px dotted var(--stone);
+  border-bottom: 2px dotted var(--fern);
   border-radius: 0;
 }
 
@@ -915,17 +914,21 @@ textarea.reference-editor {
   background-color: transparent;
   color: var(--ink);
   text-decoration-style: dotted;
-  text-decoration-color: var(--stone);
+  text-decoration-color: var(--fern);
 }
 
 .text-span-selected {
   box-shadow: var(--focus-ring);
 }
 
-/* Clara's notes (the margin) */
+/* Clara's notes: the inspector on the right edge, mirroring the reference list */
 
 .inspector {
-  background: transparent;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-list);
+  border-left: 1px solid var(--line);
 }
 
 .inspector-header {
@@ -934,8 +937,7 @@ textarea.reference-editor {
   justify-content: space-between;
   gap: var(--space-2);
   flex-wrap: wrap;
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--line);
+  padding: var(--space-4) var(--space-4) var(--space-2);
 }
 
 .inspector-title {
@@ -960,8 +962,8 @@ textarea.reference-editor {
 }
 
 .count-chip-accepted {
-  background: var(--done-wash);
-  color: var(--done-text);
+  background: var(--ink);
+  color: var(--oat-paper);
 }
 
 .count-chip-pending {
@@ -970,26 +972,60 @@ textarea.reference-editor {
 }
 
 .count-chip-rejected {
-  background: var(--bisque);
-  color: var(--walnut);
+  background: var(--sage);
+  color: var(--fern-deep);
 }
 
 .inspector-empty {
-  padding: var(--space-4) 0;
+  padding: var(--space-4);
   color: var(--text-secondary);
 }
 
-.inspector {
-  position: sticky;
-  top: 0;
-}
-
-.inspector-hide {
-  margin-left: auto;
-}
-
 .inspector .inspector-counts {
-  padding: var(--space-2) 0;
+  padding: 0 var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+/* The sidebar toggle at the far right of the top bar */
+.icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--walnut);
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--bisque);
+  color: var(--ink);
+}
+
+.icon-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.notes-toggle.is-on {
+  color: var(--ink);
+}
+
+.notes-toggle-count {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--waiting);
+  color: var(--ink);
+  font: 600 11px/18px var(--font-sans);
 }
 
 .note-list {
@@ -998,9 +1034,9 @@ textarea.reference-editor {
   padding: 0;
   display: flex;
   flex-direction: column;
-  max-height: 64vh;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  border-top: 1px solid var(--line);
 }
 
 .note-row {
@@ -1020,11 +1056,11 @@ textarea.reference-editor {
 }
 
 .note-row-accepted {
-  box-shadow: inset 3px 0 0 var(--primary);
+  box-shadow: inset 3px 0 0 var(--ink);
 }
 
 .note-row-rejected {
-  box-shadow: inset 2px 0 0 var(--stone);
+  box-shadow: inset 3px 0 0 var(--fern);
 }
 
 .note-main {
@@ -1038,9 +1074,7 @@ textarea.reference-editor {
 .note-quote {
   font: 400 16px/1.3 var(--font-serif);
   color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .note-row-rejected .note-quote {
@@ -1080,36 +1114,33 @@ textarea.reference-editor {
 }
 
 .note-btn-out {
-  background: var(--primary);
-  border-color: var(--primary);
+  background: var(--ink);
+  border-color: var(--ink);
   color: var(--oat-paper);
 }
 
 .note-btn-out:hover {
-  background: var(--primary-hover);
+  background: var(--walnut);
+  border-color: var(--walnut);
   color: var(--oat-paper);
 }
 
 .note-btn-kept {
-  background: var(--bisque);
-  border-color: var(--walnut);
-  color: var(--ink);
+  background: var(--fern);
+  border-color: var(--fern);
+  color: var(--oat-paper);
 }
 
-/* Notes hidden: the reference takes a centred reading column */
-
-.review-workspace-notes-hidden {
-  grid-template-columns: minmax(0, 1fr);
+.note-btn-kept:hover {
+  background: var(--fern-deep);
+  border-color: var(--fern-deep);
+  color: var(--oat-paper);
 }
 
-.review-workspace-notes-hidden .review-text-col {
-  width: 100%;
-  max-width: calc(var(--measure-manuscript) + 2 * var(--space-6) + 2px);
-  margin: 0 auto;
-}
+/* Three columns while Clara's notes are open: list, reference, notes */
 
-.review-workspace-notes-hidden .review-inspector-col {
-  display: none;
+.app-body-notes {
+  grid-template-columns: 300px minmax(0, 1fr) 320px;
 }
 
 /* Shortcut bar */
@@ -1210,16 +1241,23 @@ textarea.reference-editor {
 /* Responsive */
 
 @media (max-width: 1100px) {
-  .review-workspace {
-    grid-template-columns: minmax(0, 1fr);
+  /* Not enough room for three columns: the notes slide over the reference */
+  .app-body {
+    position: relative;
   }
 
-  .note-list {
-    max-height: none;
+  .app-body-notes {
+    grid-template-columns: 300px minmax(0, 1fr);
   }
 
-  .inspector {
-    position: static;
+  .app-body-notes .inspector {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(320px, 100%);
+    z-index: 10;
+    box-shadow: -12px 0 32px rgba(43, 33, 24, 0.14);
   }
 }
 
@@ -1230,6 +1268,15 @@ textarea.reference-editor {
 
   .app-body {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* On a phone the notes come after the reference */
+  .app-body-notes .inspector {
+    position: static;
+    width: auto;
+    box-shadow: none;
+    border-left: 0;
+    border-top: 1px solid var(--line);
   }
 
   .rail {

@@ -1,9 +1,7 @@
-import { useState } from 'react';
-import type { ReviewItem, SpanDecision, SpanKind, WorkingSpan } from '../types';
+import type { ReviewItem, SpanKind, WorkingSpan } from '../types';
 import { AnnotatedText, type TextSelectionRange } from './AnnotatedText';
 import { Pencil } from './Pencil';
 import { ReferenceEditor } from './ReferenceEditor';
-import { SpanInspector } from './SpanInspector';
 import { ClaraMark } from './ClaraMark';
 import { STATUS_LABELS } from './ReferenceRail';
 
@@ -19,9 +17,7 @@ interface ReviewPaneProps {
   pendingSelection: TextSelectionRange | null;
   onSelectSpan: (spanId: string) => void;
   onToggleSpan: (spanId: string) => void;
-  onSetDecision: (spanId: string, decision: SpanDecision) => void;
   onAcceptAllSuggestions: () => void;
-  onDeleteSpan: (spanId: string) => void;
   onSelectionChange: (selection: TextSelectionRange | null) => void;
   onAddSelectionSpan: (selection: TextSelectionRange, kind: SpanKind) => void;
   onStartEditText: () => void;
@@ -85,9 +81,7 @@ export function ReviewPane({
   pendingSelection,
   onSelectSpan,
   onToggleSpan,
-  onSetDecision,
   onAcceptAllSuggestions,
-  onDeleteSpan,
   onSelectionChange,
   onAddSelectionSpan,
   onStartEditText,
@@ -99,8 +93,6 @@ export function ReviewPane({
   onRefreshApplication,
   onReopen,
 }: ReviewPaneProps) {
-  const [notesOpen, setNotesOpen] = useState(true);
-
   if (!item) {
     return (
       <main className="review-pane review-pane-empty">
@@ -188,17 +180,6 @@ export function ReviewPane({
               </button>
             )}
 
-            {!notesOpen && (
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() => setNotesOpen(true)}
-              >
-                Clara's notes
-                {pendingCount > 0 && <span className="btn-badge">{pendingCount}</span>}
-              </button>
-            )}
-
             {!readOnly && !isEditingText && (
               <button type="button" className="btn btn-secondary" onClick={onStartEditText}>
                 <Pencil /> {hasOwnVersion ? 'Keep editing' : 'Edit the text'}
@@ -262,7 +243,7 @@ export function ReviewPane({
         </div>
       )}
 
-      <div className={`review-workspace ${notesOpen ? '' : 'review-workspace-notes-hidden'}`}>
+      <div className="review-workspace">
         <div className="review-text-col">
           {!readOnly && (isEditingText || hasOwnVersion) ? (
             <ReferenceEditor
@@ -289,18 +270,6 @@ export function ReviewPane({
           )}
         </div>
 
-        <div className="review-inspector-col">
-          <SpanInspector
-            spans={spans}
-            selectedSpanId={selectedSpanId}
-            readOnly={readOnly}
-            isOpen={notesOpen}
-            onToggleOpen={() => setNotesOpen((open) => !open)}
-            onSelectSpan={onSelectSpan}
-            onSetDecision={onSetDecision}
-            onDeleteSpan={onDeleteSpan}
-          />
-        </div>
       </div>
 
       <footer className="shortcut-bar" aria-label="Keyboard shortcuts">

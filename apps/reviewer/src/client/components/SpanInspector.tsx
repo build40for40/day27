@@ -4,20 +4,16 @@ interface SpanInspectorProps {
   spans: WorkingSpan[];
   selectedSpanId: string | null;
   readOnly: boolean;
-  isOpen: boolean;
-  onToggleOpen: () => void;
   onSelectSpan: (spanId: string) => void;
   onSetDecision: (spanId: string, decision: SpanDecision) => void;
   onDeleteSpan: (spanId: string) => void;
 }
 
-/** Clara's notes: a slim margin, one line per mark. */
+/** Clara's notes: the inspector on the right edge, one row per mark. */
 export function SpanInspector({
   spans,
   selectedSpanId,
   readOnly,
-  isOpen,
-  onToggleOpen,
   onSelectSpan,
   onSetDecision,
   onDeleteSpan,
@@ -26,22 +22,10 @@ export function SpanInspector({
   const rejectedCount = spans.filter((s) => s.decision === 'rejected').length;
   const pendingCount = spans.length - acceptedCount - rejectedCount;
 
-  if (!isOpen) {
-    return null;
-  }
-
   return (
-    <section className="inspector" aria-label="Clara's notes">
+    <aside className="inspector" aria-label="Clara's notes">
       <div className="inspector-header">
         <h3 className="inspector-title">Clara's notes</h3>
-        <button
-          type="button"
-          className="btn btn-xs btn-ghost inspector-hide"
-          onClick={onToggleOpen}
-          aria-label="Hide Clara's notes"
-        >
-          Hide
-        </button>
       </div>
       <div className="inspector-counts">
         {pendingCount > 0 && (
@@ -117,6 +101,6 @@ export function SpanInspector({
           })}
         </ul>
       )}
-    </section>
+    </aside>
   );
 }
