@@ -20,6 +20,7 @@ export interface ReviewItem {
   taskId: number;
   questionId: string;
   taskUpdatedAt: string;
+  lastSyncedAt?: string;
   applicantName: string;
   refereeName?: string;
   originalText: string;
@@ -146,6 +147,15 @@ export interface ApproveResponse {
 export interface SkipResponse {
   ok: boolean;
   noteId?: number | string;
+}
+
+export interface RefreshApplicationResponse {
+  ok: boolean;
+  applicationId: number;
+  lastSyncedAt: string;
+  changedCount: number;
+  recheckedCount: number;
+  items: ReviewItem[];
 }
 
 export interface ReopenResponse {

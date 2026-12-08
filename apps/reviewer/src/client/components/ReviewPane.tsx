@@ -15,6 +15,7 @@ interface ReviewPaneProps {
   editedText: string | undefined;
   isEditingText: boolean;
   isSubmitting: boolean;
+  isRefreshing: boolean;
   pendingSelection: TextSelectionRange | null;
   onSelectSpan: (spanId: string) => void;
   onToggleSpan: (spanId: string) => void;
@@ -29,6 +30,7 @@ interface ReviewPaneProps {
   onDiscardEditText: () => void;
   onApprove: () => void;
   onSkip: () => void;
+  onRefreshApplication: () => void;
   onReopen: () => void;
 }
 
@@ -48,6 +50,25 @@ function formatTimestamp(iso: string): string {
   return `${uk} (UK)`;
 }
 
+function formatLastSynced(iso?: string): string {
+  if (!iso) {
+    return 'Not yet synced';
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  const diffSec = Math.round((Date.now() - date.getTime()) / 1000);
+  if (diffSec >= 0 && diffSec < 60) {
+    return 'Just now';
+  }
+  if (diffSec >= 60 && diffSec < 3600) {
+    const mins = Math.floor(diffSec / 60);
+    return `${mins}m ago`;
+  }
+  return formatTimestamp(iso);
+}
+
 export function ReviewPane({
   item,
   spans,
@@ -55,6 +76,7 @@ export function ReviewPane({
   editedText,
   isEditingText,
   isSubmitting,
+  isRefreshing,
   pendingSelection,
   onSelectSpan,
   onToggleSpan,
@@ -69,6 +91,7 @@ export function ReviewPane({
   onDiscardEditText,
   onApprove,
   onSkip,
+  onRefreshApplication,
   onReopen,
 }: ReviewPaneProps) {
   const [notesOpen, setNotesOpen] = useState(true);
@@ -127,6 +150,25 @@ export function ReviewPane({
               ·
             </span>
             <span>Updated {formatTimestamp(item.taskUpdatedAt)}</span>
+            <span className="dot-sep" aria-hidden="true">
+              ·
+            </span>
+            <span
+              title={
+                item.lastSyncedAt ? formatTimestamp(item.lastSyncedAt) : undefined
+              }
+            >
+              Last synced: {formatLastSynced(item.lastSyncedAt)}
+            </span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-xs"
+              onClick={onRefreshApplication}
+              disabled={isRefreshing || isSubmitting}
+              title="Fetch latest tasks and notes for this application from SurveyMonkey Apply"
+            >
+              {isRefreshing ? 'Fetching...' : 'Fetch latest'}
+            </button>
           </div>
         </div>
 

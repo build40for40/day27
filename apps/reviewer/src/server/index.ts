@@ -2,6 +2,7 @@ import { loadServerConfig } from './env.js';
 import { createReviewerHttpServer } from './http.js';
 import { ReviewerService } from './reviewer-service.js';
 
+export { ReviewerDb } from './db.js';
 export { loadServerConfig } from './env.js';
 export {
   createReviewerHttpServer,
@@ -28,6 +29,7 @@ function startCliServer(): void {
 
   const shutdown = () => {
     server.close(() => {
+      service.close();
       process.exit(0);
     });
   };

@@ -17,7 +17,11 @@ import {
   type CreateNoteInput,
   type WriteGuardContext,
 } from '@day27/apply';
-import { BLACKOUT_TOKEN, createModel } from '@day27/checker';
+import {
+  BLACKOUT_TOKEN,
+  checkReferencesBatch,
+  createModel,
+} from '@day27/checker';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { findRepoRoot, loadServerConfig } from './env.js';
 import { buildPatchedTaskData, extractTaskTextAnswers } from './extract.js';
@@ -33,6 +37,7 @@ import type {
   ApproveResponse,
   HealthResponse,
   ReferencesResponse,
+  RefreshApplicationResponse,
   ScanStartResponse,
   ScanStatusResponse,
   ServerConfig,
@@ -52,6 +57,7 @@ function createTestConfig(overrides: Partial<ServerConfig> = {}): ServerConfig {
     resolvedModel: createModel({ provider: 'mock' }),
     scanConcurrency: 4,
     repoRoot,
+    dbPath: ':memory:',
     envFilePath: path.join(repoRoot, '.env'),
     clientDistDir: path.join(repoRoot, 'apps', 'reviewer', 'dist', 'client'),
     fixturesPath: path.join(repoRoot, 'fixtures', 'references.json'),
@@ -876,6 +882,325 @@ describe('HTTP error handling and static SPA serving', () => {
     const rescan = (await injectRequest(handler, { url: '/api/scan/status' })).json<ScanStatusResponse>();
     expect(rescan.skipped).toBe(1);
     expect(rescan.total).toBe(1);
+  });
+});
+
+describe('SQLite persistence, restart recovery, and Fetch latest refresh', () => {
+  let tempDir: string | null = null;
+
+  afterEach(async () => {
+    if (tempDir) {
+      await rm(tempDir, { recursive: true, force: true });
+      tempDir = null;
+    }
+  });
+
+  it('defaults dbPath to :memory: in mock mode and data/clara.db in live mode', () => {
+    const mockCfg = loadServerConfig({
+      loadDotEnv: false,
+      env: { REVIEWER_MOCK_MODE: 'true' },
+    });
+    expect(mockCfg.dbPath).toBe(':memory:');
+
+    const liveCfg = loadServerConfig({
+      loadDotEnv: false,
+      env: { REVIEWER_MOCK_MODE: 'false', AI_PROVIDER: 'mock' },
+    });
+    expect(liveCfg.dbPath).toBe(path.join(liveCfg.repoRoot, 'data', 'clara.db'));
+
+    const customCfg = loadServerConfig({
+      loadDotEnv: false,
+      env: {
+        REVIEWER_MOCK_MODE: 'true',
+        REVIEWER_DB_PATH: 'custom/test.db',
+      },
+    });
+    expect(customCfg.dbPath).toBe(
+      path.join(customCfg.repoRoot, 'custom', 'test.db'),
+    );
+  });
+
+  it('survives a server restart mid-scan and resumes only the remaining applications', async () => {
+    tempDir = await mkdtemp(path.join(os.tmpdir(), 'clara-restart-test-'));
+    const dbPath = path.join(tempDir, 'clara.db');
+
+    const programs: ApplyProgram[] = [{ id: 2, name: 'UCL Doc School - Test' }];
+    const applications: ApplyApplication[] = [
+      {
+        id: 101,
+        reference_id: 'APP-101',
+        program: 2,
+        applicant: { id: 501, first_name: 'Priya', last_name: 'Patel' },
+      },
+      {
+        id: 102,
+        reference_id: 'APP-102',
+        program: 2,
+        applicant: { id: 502, first_name: 'Tariq', last_name: 'Al-Mansoor' },
+      },
+      {
+        id: 103,
+        reference_id: 'APP-103',
+        program: 2,
+        applicant: { id: 503, first_name: 'Alex', last_name: 'Example' },
+      },
+    ];
+
+    const tasksByApp: Record<number, ApplyTask[]> = {
+      101: [
+        {
+          id: 1001,
+          type: ApplyTaskType.RECOMMENDATION,
+          status: ApplyTaskStatus.COMPLETED,
+          data: { ref_q1: 'Priya Patel is an exceptional researcher.' },
+          updated_at: '2026-12-08T10:00:00Z',
+        },
+      ],
+      102: [
+        {
+          id: 1002,
+          type: ApplyTaskType.RECOMMENDATION,
+          status: ApplyTaskStatus.COMPLETED,
+          data: { ref_q1: 'Tariq Al-Mansoor delivered strong results.' },
+          updated_at: '2026-12-08T10:00:00Z',
+        },
+      ],
+      103: [
+        {
+          id: 1003,
+          type: ApplyTaskType.RECOMMENDATION,
+          status: ApplyTaskStatus.COMPLETED,
+          data: { ref_q1: 'The applicant demonstrated strong analytical skills.' },
+          updated_at: '2026-12-08T10:00:00Z',
+        },
+      ],
+    };
+
+    let service1: ReviewerService | null = null;
+    const fetchedAppIdsRun1: number[] = [];
+
+    const client1: ApplyClientLike = {
+      listPrograms: vi.fn(async () => programs),
+      listApplications: vi.fn(async () => applications),
+      listApplicationTasks: vi.fn(async (appId: number) => {
+        fetchedAppIdsRun1.push(appId);
+        // Pause right when app 102 starts, after app 101 has completed (concurrency=1)
+        if (appId === 102 && service1) {
+          service1.stopScan();
+        }
+        return tasksByApp[appId] ?? [];
+      }),
+      getUser: vi.fn(async () => {
+        throw new Error('Unexpected getUser call');
+      }),
+      listNotes: vi.fn(async () => []),
+      patchTask: vi.fn(async () => {
+        throw new Error('Unexpected patchTask');
+      }),
+      createNote: vi.fn(async () => {
+        throw new Error('Unexpected createNote');
+      }),
+    };
+
+    service1 = new ReviewerService({
+      config: createTestConfig({
+        mockMode: false,
+        scanConcurrency: 1,
+        dbPath,
+      }),
+      applyClient: client1,
+      now: () => new Date('2026-12-08T15:00:00Z'),
+    });
+    const handler1 = createReviewerRequestHandler(service1);
+
+    await injectRequest(handler1, { method: 'POST', url: '/api/scan' });
+    await service1.waitForScan();
+
+    const pausedStatus = (
+      await injectRequest(handler1, { url: '/api/scan/status' })
+    ).json<ScanStatusResponse>();
+    expect(pausedStatus.state).toBe('paused');
+    expect(pausedStatus.canResume).toBe(true);
+    expect(pausedStatus.applicationsFetched).toBe(1);
+    expect(pausedStatus.applicationsTotal).toBe(3);
+    expect(pausedStatus.flagged).toBe(1);
+    service1.close();
+
+    // Brand-new ReviewerService pointing at the same SQLite DB file (simulating server restart)
+    const fetchedAppIdsRun2: number[] = [];
+    const client2: ApplyClientLike = {
+      listPrograms: vi.fn(async () => programs),
+      listApplications: vi.fn(async () => applications),
+      listApplicationTasks: vi.fn(async (appId: number) => {
+        fetchedAppIdsRun2.push(appId);
+        return tasksByApp[appId] ?? [];
+      }),
+      getUser: vi.fn(async () => {
+        throw new Error('Unexpected getUser call');
+      }),
+      listNotes: vi.fn(async () => []),
+      patchTask: vi.fn(async () => {
+        throw new Error('Unexpected patchTask');
+      }),
+      createNote: vi.fn(async () => {
+        throw new Error('Unexpected createNote');
+      }),
+    };
+
+    const service2 = new ReviewerService({
+      config: createTestConfig({
+        mockMode: false,
+        scanConcurrency: 1,
+        dbPath,
+      }),
+      applyClient: client2,
+      now: () => new Date('2026-12-08T15:05:00Z'),
+    });
+    const handler2 = createReviewerRequestHandler(service2);
+
+    // Immediately after restart: paused scan status & previously flagged item are hydrated
+    const hydratedStatus = (
+      await injectRequest(handler2, { url: '/api/scan/status' })
+    ).json<ScanStatusResponse>();
+    expect(hydratedStatus.state).toBe('paused');
+    expect(hydratedStatus.canResume).toBe(true);
+    expect(hydratedStatus.applicationsFetched).toBe(1);
+    expect(hydratedStatus.applicationsTotal).toBe(3);
+
+    const hydratedRefs = (
+      await injectRequest(handler2, { url: '/api/references' })
+    ).json<ReferencesResponse>();
+    expect(hydratedRefs.items).toHaveLength(1);
+    expect(hydratedRefs.items[0]!.id).toBe('101:1001:ref_q1');
+    expect(hydratedRefs.items[0]!.lastSyncedAt).toBe('2026-12-08T15:00:00.000Z');
+
+    // Resume scan -> should ONLY process remaining applications 102 and 103
+    const resumeRes = await injectRequest(handler2, {
+      method: 'POST',
+      url: '/api/scan/resume',
+    });
+    expect(resumeRes.status).toBe(200);
+    await service2.waitForScan();
+
+    expect(fetchedAppIdsRun2).toEqual([102, 103]);
+    expect(client2.listPrograms).not.toHaveBeenCalled();
+    expect(client2.listApplications).not.toHaveBeenCalled();
+
+    const finalStatus = (
+      await injectRequest(handler2, { url: '/api/scan/status' })
+    ).json<ScanStatusResponse>();
+    expect(finalStatus.state).toBe('done');
+    expect(finalStatus.canResume).toBe(false);
+    expect(finalStatus.applicationsFetched).toBe(3);
+    expect(finalStatus.flagged).toBe(2);
+
+    const finalRefs = (
+      await injectRequest(handler2, { url: '/api/references' })
+    ).json<ReferencesResponse>();
+    expect(finalRefs.items.map((i) => i.id).sort()).toEqual([
+      '101:1001:ref_q1',
+      '102:1002:ref_q1',
+    ]);
+
+    service2.close();
+  });
+
+  it('Fetch latest updates lastSyncedAt without re-running AI when text is unchanged, and re-checks when text changes', async () => {
+    tempDir = await mkdtemp(path.join(os.tmpdir(), 'clara-refresh-test-'));
+    const dbPath = path.join(tempDir, 'clara.db');
+
+    let currentText = 'Priya Patel is an outstanding student.';
+    let currentUpdatedAt = '2026-12-08T10:00:00Z';
+    let currentTime = new Date('2026-12-08T12:00:00Z');
+    const currentNotes: ApplyNote[] = [];
+
+    const programs: ApplyProgram[] = [{ id: 2, name: 'UCL Doc School - Test' }];
+    const applications: ApplyApplication[] = [
+      {
+        id: 201,
+        reference_id: 'APP-201',
+        program: 2,
+        applicant: { id: 601, first_name: 'Priya', last_name: 'Patel' },
+      },
+    ];
+
+    const client: ApplyClientLike = {
+      listPrograms: vi.fn(async () => programs),
+      listApplications: vi.fn(async () => applications),
+      listApplicationTasks: vi.fn(async () => [
+        {
+          id: 2001,
+          type: ApplyTaskType.RECOMMENDATION,
+          status: ApplyTaskStatus.COMPLETED,
+          data: { ref_q1: currentText },
+          updated_at: currentUpdatedAt,
+        },
+      ]),
+      getUser: vi.fn(async () => {
+        throw new Error('Unexpected getUser');
+      }),
+      listNotes: vi.fn(async () => currentNotes),
+      patchTask: vi.fn(async () => {
+        throw new Error('Unexpected patchTask');
+      }),
+      createNote: vi.fn(async () => {
+        throw new Error('Unexpected createNote');
+      }),
+    };
+
+    const checkSpy = vi.fn(checkReferencesBatch);
+
+    const service = new ReviewerService({
+      config: createTestConfig({ mockMode: false, dbPath }),
+      applyClient: client,
+      checkBatch: checkSpy,
+      now: () => currentTime,
+    });
+    const handler = createReviewerRequestHandler(service);
+
+    // 1. Initial scan checks the reference once
+    await injectRequest(handler, { method: 'POST', url: '/api/scan' });
+    await service.waitForScan();
+    expect(checkSpy).toHaveBeenCalledTimes(1);
+
+    // 2. Fetch latest when text is UNCHANGED -> does NOT call AI checker, updates lastSyncedAt
+    currentTime = new Date('2026-12-08T12:15:00Z');
+    const unchangedRes = await injectRequest(handler, {
+      method: 'POST',
+      url: '/api/applications/201/refresh',
+    });
+    expect(unchangedRes.status).toBe(200);
+    const unchangedData = unchangedRes.json<RefreshApplicationResponse>();
+    expect(unchangedData.ok).toBe(true);
+    expect(unchangedData.applicationId).toBe(201);
+    expect(unchangedData.lastSyncedAt).toBe('2026-12-08T12:15:00.000Z');
+    expect(unchangedData.changedCount).toBe(0);
+    expect(unchangedData.recheckedCount).toBe(0);
+    expect(unchangedData.items).toHaveLength(1);
+    expect(unchangedData.items[0]!.lastSyncedAt).toBe('2026-12-08T12:15:00.000Z');
+    expect(checkSpy).toHaveBeenCalledTimes(1);
+
+    // 3. Fetch latest when text CHANGED -> DOES re-run AI checker and updates item
+    currentText = 'Priya Patel is brilliant. She led our lab.';
+    currentUpdatedAt = '2026-12-08T12:20:00Z';
+    currentTime = new Date('2026-12-08T12:30:00Z');
+
+    const changedRes = await injectRequest(handler, {
+      method: 'POST',
+      url: '/api/applications/201/refresh',
+    });
+    expect(changedRes.status).toBe(200);
+    const changedData = changedRes.json<RefreshApplicationResponse>();
+    expect(changedData.ok).toBe(true);
+    expect(changedData.changedCount).toBe(1);
+    expect(changedData.recheckedCount).toBe(1);
+    expect(changedData.items).toHaveLength(1);
+    expect(changedData.items[0]!.originalText).toBe(currentText);
+    expect(changedData.items[0]!.lastSyncedAt).toBe('2026-12-08T12:30:00.000Z');
+    expect(changedData.items[0]!.spans.length).toBeGreaterThanOrEqual(2);
+    expect(checkSpy).toHaveBeenCalledTimes(2);
+
+    service.close();
   });
 });
 

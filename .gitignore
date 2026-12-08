@@ -18,3 +18,7 @@ dist/
 
 # macOS
 .DS_Store
+
+# local SQLite database
+data/
+*.db*

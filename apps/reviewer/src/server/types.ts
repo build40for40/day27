@@ -9,6 +9,7 @@ export interface ReviewItem {
   taskId: number;
   questionId: string;
   taskUpdatedAt: string;
+  lastSyncedAt?: string;
   applicantName: string;
   refereeName?: string;
   originalText: string;
@@ -131,6 +132,15 @@ export interface SkipResponse {
   noteId?: number | string;
 }
 
+export interface RefreshApplicationResponse {
+  ok: true;
+  applicationId: number;
+  lastSyncedAt: string;
+  changedCount: number;
+  recheckedCount: number;
+  items: ReviewItem[];
+}
+
 export interface ReopenResponse {
   ok: true;
   noteId?: number | string;
@@ -161,6 +171,7 @@ export interface ServerConfig {
   resolvedModel: ResolvedModel;
   scanConcurrency: number;
   repoRoot: string;
+  dbPath?: string;
   envFilePath: string;
   clientDistDir: string;
   fixturesPath: string;
