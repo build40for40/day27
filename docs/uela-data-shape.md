@@ -98,7 +98,7 @@ How UELA's referee fields map onto Test's:
 | `y4KxvF88Vd` capacity: supervisor (Bachelors, Masters) / tutor (Bachelors, Masters) / employment supervisor / other | `zvaNKawKVu`: Project supervisor / Personal Tutor / Employer / Other |
 | name, institution, email, confirmation | no equivalent |
 
-**The Test program is closed.** Its close date is 14 January 2026 and it was never launched, so `POST /api/applications/` answers `403 not eligible for this program`. UELA runs from 26 October 2026 to 12:00 on 8 January 2027 (with a grace period). Reopening Test means moving its close date in the Apply admin screens or with `PATCH /api/programs/293388/`. Creating users works: one probe applicant, `day27-probe-01@example.com`, exists on the site.
+**The Test program wasn't taking applications.** Its close date was 14 January 2026 and it was never launched, so `POST /api/applications/` answered `403 not eligible for this program`. On 8 December 2026 we moved its close date to 12:00 on 8 January 2027, the same as UELA's (`PATCH /api/programs/293388/`; the old value was `2026-01-14T14:00:00Z`). It still answers `not eligible`, most likely because it isn't launched: none of the 25 unlaunched programs we checked (of 68 on the site) has any applications. Site-wide eligibility rules are off. Creating users works: one probe applicant, `day27-probe-01@example.com`, exists on the site.
 
 ## What this changes
 
