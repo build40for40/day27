@@ -3,93 +3,327 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Day 27 of 40 for 40</title>
-    <meta name="description" content="Being built live today, from London, as part of 40 for 40.">
+    <title>Clara · Day 27 of 40 for 40</title>
+    <meta name="description" content="Clara reads PhD references before the panel does and suggests which names and gendered words to black out. An admin makes every call, then the clean reference goes back into SurveyMonkey Apply.">
+    <meta property="og:title" content="Clara: read the work, not the person">
+    <meta property="og:description" content="Day 27 of 40 for 40. A sharp-eyed editor for PhD references, built live with UCL's doctoral school.">
+    <meta property="og:image" content="https://build40for40.com/day27/clara.webp">
+    <meta name="theme-color" content="#f6f1e9">
+    <link rel="icon" type="image/png" href="/day27/clara-pen-64.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..500,50,0..1&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
       :root {
-        color-scheme: light dark;
-        --paper: #fbf7ef;
-        --ink: #1c1a17;
-        --soft: #6b645a;
-        --line: #e4dccd;
-        --pop: #c8421c;
-        --on-pop: #fff;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --paper: #171512;
-          --ink: #f4eee2;
-          --soft: #a59c8e;
-          --line: #332f28;
-          --pop: #ff7a52;
-          --on-pop: #1c1a17;
-        }
+        color-scheme: light;
+        --oat-paper: #f6f1e9;
+        --bisque: #ede4d6;
+        --linen: #e2d6c3;
+        --ink: #2b211c;
+        --walnut: #5a4a40;
+        --driftwood: #6e5f54;
+        --stone: #cfc3b2;
+        --clay: #a8482a;
+        --kiln: #8f3b21;
+        --slip: #f3d5c4;
+        --fern: #2f5d46;
+        --fern-deep: #24493a;
+        --sage: #dce8d2;
+        --marigold: #f2c14e;
+        --serif: "Fraunces", "Iowan Old Style", Georgia, serif;
+        --sans: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
       }
       * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
       body {
         margin: 0;
-        min-height: 100svh;
-        display: grid;
-        place-items: center;
-        padding: 24px 16px;
-        background: var(--paper);
+        background: var(--oat-paper);
         color: var(--ink);
-        font: 17px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        font: 400 17px/1.55 var(--sans);
       }
-      main { width: 100%; max-width: 34rem; }
-      .day {
-        display: inline-block;
-        margin: 0 0 20px;
-        padding: 4px 10px;
-        border: 1px solid var(--line);
-        border-radius: 999px;
-        color: var(--soft);
-        font-size: 0.8rem;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
+      img { display: block; max-width: 100%; height: auto; }
+      a { color: var(--kiln); text-underline-offset: 3px; }
+      a:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--ink), 0 0 0 4px var(--slip); border-radius: 6px; }
+      .wrap { width: 100%; max-width: 68rem; margin: 0 auto; padding: 0 16px; }
+
+      /* The frame: paper grain and soft blobs, only around the hero */
+      .hero {
+        position: relative;
+        overflow: hidden;
+        padding: 28px 0 56px;
+        background:
+          linear-gradient(to bottom, transparent 55%, var(--oat-paper) 100%),
+          radial-gradient(38rem 24rem at 88% 8%, rgb(242 193 78 / 0.28), transparent 70%),
+          radial-gradient(30rem 22rem at 6% 92%, rgb(220 232 210 / 0.9), transparent 70%),
+          radial-gradient(26rem 18rem at 64% 100%, rgb(243 213 196 / 0.7), transparent 70%),
+          var(--oat-paper);
       }
-      .day b { color: var(--pop); font-weight: 600; }
-      h1 {
-        margin: 0 0 12px;
-        font-size: clamp(2.4rem, 11vw, 4rem);
-        line-height: 1.02;
-        letter-spacing: -0.03em;
-        text-wrap: balance;
+      .hero::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.35;
+        mix-blend-mode: multiply;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.29 0 0 0 0 0.25 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
       }
-      p { margin: 0 0 16px; text-wrap: pretty; }
-      .problem { color: var(--soft); }
-      nav {
+      .hero::after {
+        content: "C";
+        position: absolute;
+        right: -0.08em;
+        top: -0.12em;
+        font: 400 clamp(16rem, 52vw, 34rem)/1 var(--serif);
+        font-variation-settings: "SOFT" 50, "WONK" 1;
+        color: var(--linen);
+        opacity: 0.55;
+        pointer-events: none;
+        user-select: none;
+      }
+      .hero .wrap { position: relative; z-index: 1; }
+
+      .topline {
         display: flex;
         flex-wrap: wrap;
-        gap: 10px;
-        margin-top: 28px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 48px;
       }
-      nav a {
-        padding: 10px 16px;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        color: inherit;
-        font-weight: 600;
+      .wordmark {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink);
+        text-decoration: none;
+        font: 400 30px/1 var(--serif);
+        letter-spacing: -0.01em;
+      }
+      .wordmark img { width: 44px; height: 44px; }
+      .day {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 32px;
+        padding: 4px 12px;
+        border: 1px solid var(--stone);
+        border-radius: 999px;
+        background: rgb(246 241 233 / 0.7);
+        color: var(--walnut);
+        font: 500 13px/1.3 var(--sans);
         text-decoration: none;
       }
-      nav a:first-child { background: var(--pop); border-color: var(--pop); color: var(--on-pop); }
-      nav a:hover { border-color: var(--ink); }
-      a:focus-visible { outline: 3px solid var(--pop); outline-offset: 3px; }
-      footer { margin-top: 40px; color: var(--soft); font-size: 0.85rem; }
-      footer a { color: inherit; }
+      .day b { color: var(--clay); font-weight: 600; }
+
+      h1 {
+        max-width: 13ch;
+        margin: 0 0 20px;
+        font: 400 clamp(2.6rem, 9vw, 4.6rem)/1.02 var(--serif);
+        font-variation-settings: "SOFT" 50, "WONK" 1;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      h1 .mark {
+        background: linear-gradient(transparent 62%, var(--slip) 62%);
+        text-decoration: underline wavy var(--clay) 2px;
+        text-underline-offset: 8px;
+        text-decoration-skip-ink: none;
+      }
+      .lede {
+        max-width: 36rem;
+        margin: 0 0 28px;
+        color: var(--walnut);
+        font-size: 1.12rem;
+        text-wrap: pretty;
+      }
+      .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 48px;
+        padding: 0 22px;
+        border: 1.5px solid var(--walnut);
+        border-radius: 999px;
+        background: var(--oat-paper);
+        color: var(--ink);
+        font: 600 16px/1 var(--sans);
+        text-decoration: none;
+      }
+      .button:hover { background: var(--bisque); }
+      .button.primary { background: var(--fern); border-color: var(--fern); color: var(--oat-paper); }
+      .button.primary:hover { background: var(--fern-deep); border-color: var(--fern-deep); }
+      .button:focus-visible { border-radius: 999px; }
+
+      .shot { margin: -24px 0 0; position: relative; z-index: 2; }
+      .shot img {
+        width: 100%;
+        border: 1px solid var(--stone);
+        border-radius: 14px;
+        box-shadow: 0 1px 0 var(--linen), 0 24px 48px -28px rgb(43 33 28 / 0.45);
+      }
+      .shot figcaption {
+        margin-top: 10px;
+        color: var(--driftwood);
+        font: 500 14px/1.4 var(--sans);
+      }
+
+      section { padding: 56px 0 0; }
+      h2 {
+        margin: 0 0 16px;
+        font: 400 clamp(1.7rem, 5vw, 2.1rem)/1.1 var(--serif);
+        letter-spacing: -0.01em;
+      }
+      .manuscript {
+        max-width: 40rem;
+        font: 400 19px/1.7 var(--serif);
+      }
+      .manuscript p { margin: 0 0 16px; text-wrap: pretty; }
+      .bar {
+        display: inline-block;
+        width: 4.2em;
+        height: 0.95em;
+        vertical-align: -0.1em;
+        border-radius: 2px;
+        background: var(--ink);
+      }
+      .note { color: var(--kiln); font: 500 14px/1.4 var(--sans); }
+
+      .steps {
+        display: grid;
+        gap: 12px;
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: step;
+      }
+      @media (min-width: 760px) { .steps { grid-template-columns: repeat(3, 1fr); } }
+      .steps li {
+        counter-increment: step;
+        padding: 20px;
+        border-radius: 14px;
+        background: var(--bisque);
+      }
+      .steps li::before {
+        content: counter(step);
+        display: inline-grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        margin-bottom: 12px;
+        border: 1.5px solid var(--clay);
+        border-radius: 50%;
+        color: var(--kiln);
+        font: 500 16px/1 var(--serif);
+      }
+      .steps li.you::before { border-color: var(--fern); color: var(--fern-deep); }
+      .steps h3 { margin: 0 0 6px; font: 500 22px/1.2 var(--serif); }
+      .steps p { margin: 0; color: var(--walnut); font-size: 16px; line-height: 1.5; }
+
+      .nots {
+        display: grid;
+        gap: 10px;
+        max-width: 40rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .nots li { padding-left: 28px; position: relative; color: var(--walnut); }
+      .nots li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0.55em;
+        width: 16px;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--ink);
+      }
+      .nots strong { color: var(--ink); font-weight: 600; }
+
+      footer {
+        margin-top: 64px;
+        padding: 28px 0 40px;
+        border-top: 1px solid var(--stone);
+        color: var(--driftwood);
+        font-size: 15px;
+      }
+      footer p { margin: 0 0 8px; }
+      footer a { color: var(--walnut); }
+
+      @media (max-width: 520px) {
+        .hero { padding-bottom: 48px; }
+        .topline { margin-bottom: 36px; }
+        .button { flex: 1 1 auto; }
+        .shot { margin-top: -20px; }
+      }
     </style>
   </head>
   <body>
-    <main>
-      <p class="day"><b>●</b> Day 27 of 40 for 40</p>
-      <h1>Day 27</h1>
-      <p>We're building this one live, right now. Nothing to click yet, but give it until 5pm UK time.</p>
-      <nav>
-        <a href="https://www.twitch.tv/40for40">Watch the build</a>
-        <a href="https://github.com/build40for40/day27">Read the code</a>
-        <a href="https://build40for40.com">All 40 days</a>
-      </nav>
-      <footer>Open source under the <a href="https://github.com/build40for40/day27/blob/main/LICENSE">MIT licence</a>. Help yourself.</footer>
+    <header class="hero">
+      <div class="wrap">
+        <div class="topline">
+          <a class="wordmark" href="/day27/"><img src="/day27/clara-pen-128.png" alt="" width="44" height="44">Clara</a>
+          <a class="day" href="https://build40for40.com"><b>●</b> Day 27 of 40 for 40</a>
+        </div>
+        <h1>Read the work, not the <span class="mark">person</span>.</h1>
+        <p class="lede">Clara reads PhD references before the panel does and suggests which names and gendered words to black out. An admin makes every call, then the clean reference goes straight back into SurveyMonkey Apply.</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/build40for40/day27">Read the code</a>
+          <a class="button" href="https://www.twitch.tv/40for40">Watch the build</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <figure class="shot">
+        <img src="/day27/clara.webp" width="960" height="600" alt="Clara's review screen. A list of references on the left, one reference in the middle with the applicant's name highlighted in clay and one already blacked out, and Clara's notes on the right explaining each suggestion with Black out and Keep buttons.">
+        <figcaption>Practice mode, with made-up referees at Example University. Nobody real was blacked out in the making of this screenshot.</figcaption>
+      </figure>
+
+      <section aria-labelledby="problem">
+        <h2 id="problem">The problem</h2>
+        <div class="manuscript">
+          <p>UCL's doctoral school gets well over a thousand PhD applications a year, and three academics review each one blind. Referees are asked to leave the applicant's name out. Plenty don't, and “<span class="bar" role="img" aria-label="blacked out"></span> is brilliant, and <span class="bar" role="img" aria-label="blacked out"></span> always…” slips through about one time in ten.</p>
+          <p>Fixing that meant a CSV export, a Copilot prompt, a squint at every hit, a mail merge to referees and reopening references one by one in Apply. All of it in one person's head, in the last week before the deadline.</p>
+          <p class="note">Built live with our guest, UCL's PhD Admissions Director.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="how">
+        <h2 id="how">How it works</h2>
+        <ol class="steps">
+          <li>
+            <h3>Clara reads</h3>
+            <p>It pulls every reference out of Apply, and Claude looks for the applicant's name and gendered words about them. Each suggestion comes with a one line reason.</p>
+          </li>
+          <li class="you">
+            <h3>You decide</h3>
+            <p>Black it out, keep it, or rewrite the sentence yourself with the pencil. Everything has a key, so a pile of 150 goes quickly.</p>
+          </li>
+          <li class="you">
+            <h3>Back into Apply</h3>
+            <p>One button sends the clean references back. A private, admin only note on each application keeps the original, so nothing is lost.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="nots">
+        <h2 id="nots">What Clara won't do</h2>
+        <ul class="nots">
+          <li><strong>Reword anything on its own.</strong> It blacks out or leaves alone. Only a human gets the pencil.</li>
+          <li><strong>Email anyone.</strong> No nudges to referees or applicants. They did nothing wrong.</li>
+          <li><strong>Touch UCL's Apply setup.</strong> No new fields, statuses or automations.</li>
+          <li><strong>Guess at nationality or ethnicity.</strong> “From Nigeria” and “graduated from the University of Nigeria” need a human, so Clara leaves those to the admin's highlighter.</li>
+          <li><strong>Live on a server.</strong> It runs on one admin's laptop, next to Apply.</li>
+        </ul>
+      </section>
     </main>
+
+    <div class="wrap">
+      <footer>
+        <p>Day 27 of <a href="https://build40for40.com">40 for 40</a>, built live on <a href="https://www.twitch.tv/40for40">Twitch</a> from London. Clara is built for one admissions team, so there's nothing to sign up for, but if yours has the same problem the code's all there.</p>
+        <p>Open source under the <a href="https://github.com/build40for40/day27/blob/main/LICENSE">MIT licence</a>. Help yourself.</p>
+      </footer>
+    </div>
   </body>
 </html>
