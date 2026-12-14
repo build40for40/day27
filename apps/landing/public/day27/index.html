@@ -34,7 +34,8 @@
         --sans: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
       }
       * { box-sizing: border-box; }
-      html { -webkit-text-size-adjust: 100%; }
+      html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
       body {
         margin: 0;
         background: var(--oat-paper);
@@ -240,6 +241,158 @@
       }
       .nots strong { color: var(--ink); font-weight: 600; }
 
+      /* Setup instructions */
+      .setup-intro { max-width: 42rem; margin: 0 0 28px; color: var(--walnut); text-wrap: pretty; }
+      .setup-block { margin-top: 40px; }
+      .setup-block:first-of-type { margin-top: 0; }
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        min-height: 28px;
+        padding: 4px 12px;
+        margin: 0 0 12px;
+        border-radius: 999px;
+        font: 500 13px/1.3 var(--sans);
+        background: var(--bisque);
+        color: var(--walnut);
+      }
+      .kicker.waiting { background: var(--marigold); color: var(--ink); }
+      .kicker.done { background: var(--sage); color: var(--fern-deep); }
+      .setup-h3 {
+        margin: 0 0 10px;
+        font: 500 clamp(1.3rem, 3.5vw, 1.55rem)/1.2 var(--serif);
+        color: var(--ink);
+      }
+      .setup-sub {
+        max-width: 42rem;
+        margin: 0 0 20px;
+        color: var(--walnut);
+        font-size: 16px;
+        text-wrap: pretty;
+      }
+
+      .cred-grid {
+        display: grid;
+        gap: 16px;
+      }
+      @media (min-width: 720px) { .cred-grid { grid-template-columns: repeat(2, 1fr); } }
+      .setup-card {
+        padding: 22px 24px;
+        border-radius: 14px;
+        background: var(--bisque);
+        border: 1px solid var(--stone);
+      }
+      .setup-card h4 { margin: 0 0 10px; font: 500 20px/1.25 var(--serif); color: var(--ink); }
+      .setup-card p { margin: 0 0 10px; color: var(--walnut); font-size: 15.5px; }
+      .setup-card p:last-child { margin-bottom: 0; }
+      .setup-card ol,
+      .setup-card ul { margin: 10px 0 0; padding-left: 20px; color: var(--walnut); font-size: 15.5px; }
+      .setup-card li { margin-bottom: 8px; }
+      .setup-card li:last-child { margin-bottom: 0; }
+      .setup-card strong { color: var(--ink); font-weight: 600; }
+
+      .prompt-box {
+        border-radius: 14px;
+        border: 1px solid var(--stone);
+        background: var(--bisque);
+        overflow: hidden;
+      }
+      .prompt-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 20px;
+        background: var(--oat-paper);
+        border-bottom: 1px solid var(--stone);
+      }
+      .prompt-label { font: 500 14px/1.4 var(--sans); color: var(--walnut); }
+      .button.small { min-height: 40px; padding: 0 18px; font-size: 14px; cursor: pointer; }
+      .button:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--ink), 0 0 0 4px var(--slip); }
+      .prompt-body {
+        margin: 0;
+        padding: 22px 24px;
+        font: 400 14.5px/1.65 var(--sans);
+        color: var(--ink);
+        white-space: pre-wrap;
+        word-break: break-word;
+        overflow-x: auto;
+      }
+
+      .manual-steps {
+        display: grid;
+        gap: 16px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .manual-step {
+        display: grid;
+        grid-template-columns: 36px 1fr;
+        gap: 16px;
+        align-items: start;
+        padding: 22px 24px;
+        border-radius: 14px;
+        background: var(--bisque);
+        border: 1px solid var(--stone);
+      }
+      .manual-num {
+        width: 36px;
+        height: 36px;
+        border-radius: 999px;
+        background: var(--fern);
+        color: var(--oat-paper);
+        display: grid;
+        place-items: center;
+        font: 600 15px/1 var(--sans);
+      }
+      .manual-body { min-width: 0; }
+      .manual-body h4 { margin: 0 0 10px; font: 500 20px/1.25 var(--serif); color: var(--ink); }
+      .manual-body p { margin: 0 0 12px; color: var(--walnut); font-size: 15.5px; }
+      .manual-body p:last-child { margin-bottom: 0; }
+      .manual-body ul { margin: 10px 0 0; padding-left: 20px; color: var(--walnut); font-size: 15.5px; }
+      .manual-body li { margin-bottom: 8px; }
+      .manual-body li:last-child { margin-bottom: 0; }
+      .manual-body strong { color: var(--ink); font-weight: 600; }
+
+      code {
+        font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: 0.88em;
+        padding: 2px 6px;
+        border-radius: 5px;
+        background: var(--oat-paper);
+        border: 1px solid var(--stone);
+        color: var(--ink);
+      }
+      pre.code {
+        margin: 12px 0 14px;
+        padding: 16px 18px;
+        border-radius: 10px;
+        background: var(--oat-paper);
+        border: 1px solid var(--stone);
+        font: 400 13.5px/1.6 ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+        color: var(--ink);
+        overflow-x: auto;
+      }
+      pre.code code { background: none; border: 0; padding: 0; font-size: inherit; }
+      .setup-tip {
+        margin-top: 14px;
+        padding: 14px 16px;
+        border-left: 3px solid var(--fern);
+        border-radius: 0 10px 10px 0;
+        background: var(--oat-paper);
+        color: var(--walnut);
+        font-size: 14.5px;
+        line-height: 1.55;
+      }
+
+      .notes-grid {
+        display: grid;
+        gap: 16px;
+      }
+      @media (min-width: 720px) { .notes-grid { grid-template-columns: repeat(3, 1fr); } }
+
       footer {
         margin-top: 64px;
         padding: 28px 0 40px;
@@ -255,6 +408,9 @@
         .topline { margin-bottom: 36px; }
         .button { flex: 1 1 auto; }
         .shot { margin-top: -20px; }
+        .manual-step { grid-template-columns: 1fr; gap: 12px; padding: 18px; }
+        .setup-card { padding: 18px; }
+        .prompt-body { padding: 18px; }
       }
     </style>
   </head>
@@ -269,7 +425,7 @@
         <p class="lede">Clara reads PhD references before the panel does and suggests which names and gendered words to black out. An admin makes every call, then the clean reference goes straight back into SurveyMonkey Apply.</p>
         <div class="actions">
           <a class="button primary" href="https://github.com/build40for40/day27">Read the code</a>
-          <a class="button" href="https://www.twitch.tv/40for40">Watch the build</a>
+          <a class="button" href="#setup">Set up Clara</a>
         </div>
       </div>
     </header>
@@ -317,6 +473,170 @@
           <li><strong>Live on a server.</strong> It runs on one admin's laptop, next to Apply.</li>
         </ul>
       </section>
+
+      <section id="setup" aria-labelledby="setup-heading">
+        <h2 id="setup-heading">Set up Clara on your laptop</h2>
+        <p class="setup-intro">
+          Clara runs locally on your Windows laptop and connects directly to live UCL SurveyMonkey Apply data. There is no external server, nothing is stored on our side, and nobody is emailed.
+        </p>
+
+        <div class="setup-block">
+          <p class="kicker waiting">Before you start</p>
+          <h3 class="setup-h3">Gather your two sets of credentials</h3>
+          <p class="setup-sub">Everything stays on your laptop in a private <code>.env</code> file. Grab these before running setup.</p>
+
+          <div class="cred-grid">
+            <div class="setup-card">
+              <h4>1. SurveyMonkey Apply (Apply Connect)</h4>
+              <ol>
+                <li>Sign in to <code>https://ucl.smapply.io</code> as an admin with access to the UELA programme.</li>
+                <li>Open <strong>Integrations Hub → Apply Connect → Generate Credentials</strong>.</li>
+                <li>Copy all four values: <strong>Access Token</strong>, <strong>Refresh Token</strong>, <strong>Client ID</strong>, and <strong>Client Secret</strong>. The Client Secret is shown only once, so save it straight away.</li>
+              </ol>
+            </div>
+
+            <div class="setup-card">
+              <h4>2. An LLM API key</h4>
+              <p>Clara supports Anthropic, Mistral, or OpenAI. Create a dedicated key for this laptop with a monthly spending limit:</p>
+              <ul>
+                <li><strong>Anthropic / Claude (default):</strong> <a href="https://console.anthropic.com/">console.anthropic.com</a></li>
+                <li><strong>Mistral (optional):</strong> <a href="https://console.mistral.ai/">console.mistral.ai</a></li>
+                <li><strong>OpenAI (optional):</strong> <a href="https://platform.openai.com/">platform.openai.com</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="setup-block" id="llm-prompt">
+          <p class="kicker done">Option 1 · Fastest</p>
+          <h3 class="setup-h3">Paste one prompt into an AI assistant</h3>
+          <p class="setup-sub">
+            Copy this into an AI coding assistant on your laptop (Claude Code, GitHub Copilot in VS Code, Cursor, or Antigravity), or into a chat assistant like Copilot to walk you through each step.
+          </p>
+
+          <div class="prompt-box">
+            <div class="prompt-bar">
+              <span class="prompt-label">Single setup prompt for live UCL data</span>
+              <button type="button" class="button primary small" id="copy-prompt-btn">Copy prompt</button>
+            </div>
+            <pre class="prompt-body" id="setup-prompt">Help me install, configure, and launch the Clara reference anonymiser app on my laptop and connect it to live UCL SurveyMonkey Apply data. Walk me through it step by step (or run the commands for me if you have terminal access):
+
+1. Check prerequisites: Verify I have Node.js v22.5+ (Node 24 LTS recommended — required for node:sqlite) and pnpm (`node -v`, `pnpm -v`). If Node isn't installed and I'm on a managed Windows laptop without admin rights, help me download the portable 64-bit Windows .zip from nodejs.org, unzip it into a user folder (e.g. C:\Tools\node), and add it to my PATH. If pnpm is missing, run `corepack enable` (or `npm install -g pnpm` if Corepack is blocked).
+
+2. Get the code: Clone https://github.com/build40for40/day27.git into a folder on my machine (or guide me to download and unzip it from GitHub if Git isn't installed) and open that folder.
+
+3. Configure .env for live data: Copy .env.example to .env, then ask me for my credentials and write them into .env (never print secrets back to the terminal or commit .env to git):
+   - SURVEY_MONKEY_DOMAIN=ucl.smapply.io
+   - SURVEY_MONKEY_ACCESS_TOKEN (ask me)
+   - SURVEY_MONKEY_REFRESH_TOKEN (ask me)
+   - SURVEY_MONKEY_CLIENT_ID (ask me)
+   - SURVEY_MONKEY_CLIENT_SECRET (ask me)
+   - SURVEY_MONKEY_PROGRAM_NAME=UELA 27-28 UCL EPSRC Doctoral Landscape Award - Application portal
+   - Ask which LLM provider I'm using (anthropic, mistral, or openai) and set:
+     - For Anthropic (default): AI_PROVIDER=anthropic, AI_MODEL=claude-opus-5-5, ANTHROPIC_API_KEY (ask me)
+     - For Mistral: AI_PROVIDER=mistral, AI_MODEL=mistral-large-latest, MISTRAL_API_KEY (ask me)
+     - For OpenAI: AI_PROVIDER=openai, AI_MODEL=gpt-4o, OPENAI_API_KEY (ask me)
+   - PORT=4327
+   - REVIEWER_MOCK_MODE=false
+   - REVIEWER_ADMIN_NAME (ask for my name — this is recorded in Apply's private audit notes)
+
+4. Install, build, and launch: Run `pnpm install`, then `pnpm run build`, then start the app with `pnpm reviewer` (or `scripts\start.cmd` on Windows). Confirm the terminal says it is listening in LIVE mode on http://127.0.0.1:4327 for the UELA programme, and open http://localhost:4327 in my browser.
+
+5. Quick verification: Confirm the page loads and remind me how to reopen the app next time (`scripts\start.cmd` or `pnpm reviewer`), and that the app automatically updates SURVEY_MONKEY_REFRESH_TOKEN in .env whenever Apply rotates it, so .env should stay on this laptop only.</pre>
+          </div>
+        </div>
+
+        <div class="setup-block" id="manual-steps">
+          <p class="kicker">Option 2 · Backup</p>
+          <h3 class="setup-h3">Manual setup steps (Windows)</h3>
+          <p class="setup-sub">Prefer to set it up by hand without an AI assistant? Follow these four steps in PowerShell and File Explorer.</p>
+
+          <ol class="manual-steps">
+            <li class="manual-step">
+              <div class="manual-num" aria-hidden="true">1</div>
+              <div class="manual-body">
+                <h4>Check Node.js and pnpm</h4>
+                <p>Open <strong>PowerShell</strong> (press the Windows key, type <code>PowerShell</code>, press Enter) and run:</p>
+                <pre class="code"><code>node -v
+pnpm -v</code></pre>
+                <ul>
+                  <li>You need <strong>Node.js v22.5 or newer</strong> (<strong>Node 24 LTS</strong> recommended). If it isn't installed, install it via Software Center / UCL IT, or download the 64-bit <strong>Windows Binary (.zip)</strong> from <a href="https://nodejs.org/">nodejs.org</a>, unzip it to a folder you own (for example <code>C:\Tools\node</code>), and run <code>$env:PATH = "C:\Tools\node;$env:PATH"</code>.</li>
+                  <li>If <code>pnpm</code> isn't found, run <code>corepack enable</code> (or <code>npm install -g pnpm</code> if Corepack is blocked).</li>
+                </ul>
+              </div>
+            </li>
+
+            <li class="manual-step">
+              <div class="manual-num" aria-hidden="true">2</div>
+              <div class="manual-body">
+                <h4>Download the app</h4>
+                <p>Clone the repository in PowerShell:</p>
+                <pre class="code"><code>git clone https://github.com/build40for40/day27.git
+cd day27</code></pre>
+                <p>Or visit <a href="https://github.com/build40for40/day27">github.com/build40for40/day27</a>, click <strong>Code → Download ZIP</strong>, and extract it to a folder on your laptop.</p>
+              </div>
+            </li>
+
+            <li class="manual-step">
+              <div class="manual-num" aria-hidden="true">3</div>
+              <div class="manual-body">
+                <h4>Create your <code>.env</code> file</h4>
+                <p>In the <code>day27</code> folder, copy <code>.env.example</code> and rename the copy to <code>.env</code>. Open <code>.env</code> in Notepad and paste in your credentials:</p>
+                <pre class="code"><code>SURVEY_MONKEY_DOMAIN=ucl.smapply.io
+SURVEY_MONKEY_ACCESS_TOKEN=&lt;paste token&gt;
+SURVEY_MONKEY_REFRESH_TOKEN=&lt;paste refresh token&gt;
+SURVEY_MONKEY_CLIENT_ID=&lt;paste client id&gt;
+SURVEY_MONKEY_CLIENT_SECRET=&lt;paste client secret&gt;
+SURVEY_MONKEY_PROGRAM_NAME=UELA 27-28 UCL EPSRC Doctoral Landscape Award - Application portal
+
+AI_PROVIDER=anthropic
+AI_MODEL=claude-opus-5-5
+ANTHROPIC_API_KEY=&lt;paste Anthropic API key&gt;
+
+PORT=4327
+REVIEWER_MOCK_MODE=false
+REVIEWER_ADMIN_NAME=&lt;Your Name&gt;</code></pre>
+                <div class="setup-tip">
+                  <strong>Using Mistral or OpenAI?</strong> Change <code>AI_PROVIDER</code> to <code>mistral</code> or <code>openai</code>, set <code>AI_MODEL</code> to <code>mistral-large-latest</code> or <code>gpt-4o</code>, and fill in <code>MISTRAL_API_KEY</code> or <code>OPENAI_API_KEY</code>.<br><br>
+                  <strong>Want a practice run first?</strong> Set <code>SURVEY_MONKEY_PROGRAM_NAME=UCL Doc School - Test</code> (or <code>REVIEWER_MOCK_MODE=true</code> for offline sample data) and switch back to the UELA programme when ready.
+                </div>
+              </div>
+            </li>
+
+            <li class="manual-step">
+              <div class="manual-num" aria-hidden="true">4</div>
+              <div class="manual-body">
+                <h4>Start Clara</h4>
+                <p><strong>Easiest way:</strong> Open the <code>scripts</code> folder and double-click <code>start.cmd</code>. On the first run it installs dependencies, builds the app (1 to 2 minutes), and opens <code>http://localhost:4327</code> in your browser.</p>
+                <p><strong>Or from PowerShell</strong> inside the <code>day27</code> folder:</p>
+                <pre class="code"><code>pnpm install
+pnpm run build
+pnpm reviewer</code></pre>
+                <p>Then open <code>http://localhost:4327</code> in your browser. Keep the terminal window open while reviewing; close it or press <code>Ctrl+C</code> when you're done.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <div class="setup-block">
+          <p class="kicker">Good to know</p>
+          <h3 class="setup-h3">Day-to-day notes</h3>
+          <div class="notes-grid">
+            <div class="setup-card">
+              <h4>Scanning and reviewing</h4>
+              <p>Click <strong>Scan</strong> in the top bar to fetch completed references. References Clara has already checked are skipped automatically unless the text has changed since.</p>
+            </div>
+            <div class="setup-card">
+              <h4>Undo and rollback</h4>
+              <p>Every approved change saves a private, admin-only note on the application in Apply (marked <code>[DAY27-ANON-CHECK v1]</code>) with the verbatim original text, so you can always restore it.</p>
+            </div>
+            <div class="setup-card">
+              <h4>Keep <code>.env</code> on one laptop</h4>
+              <p>Apply rotates the refresh token every time it refreshes, and Clara writes the new token back into <code>.env</code>. Avoid copying <code>.env</code> across machines once it's in use. More detail is in <a href="https://github.com/build40for40/day27/blob/main/docs/windows-setup.md">docs/windows-setup.md</a>.</p>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <div class="wrap">
@@ -325,5 +645,35 @@
         <p>Open source under the <a href="https://github.com/build40for40/day27/blob/main/LICENSE">MIT licence</a>. Help yourself.</p>
       </footer>
     </div>
+
+    <script>
+      const copyBtn = document.getElementById('copy-prompt-btn');
+      const promptEl = document.getElementById('setup-prompt');
+
+      if (copyBtn && promptEl) {
+        copyBtn.addEventListener('click', async () => {
+          const text = promptEl.textContent || '';
+          try {
+            await navigator.clipboard.writeText(text);
+            copyBtn.textContent = 'Copied';
+            setTimeout(() => {
+              copyBtn.textContent = 'Copy prompt';
+            }, 2200);
+          } catch {
+            const range = document.createRange();
+            range.selectNodeContents(promptEl);
+            const sel = window.getSelection();
+            if (sel) {
+              sel.removeAllRanges();
+              sel.addRange(range);
+            }
+            copyBtn.textContent = 'Selected — press Ctrl+C';
+            setTimeout(() => {
+              copyBtn.textContent = 'Copy prompt';
+            }, 3000);
+          }
+        });
+      }
+    </script>
   </body>
 </html>
